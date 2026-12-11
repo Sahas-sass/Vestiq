@@ -39,6 +39,47 @@ vestiq/
 
 Next.js · React · Tailwind · FastAPI · Celery + Redis · PostgreSQL · Vision LLM / OCR · Docker Compose
 
+## Getting started (local dev)
+
+**Prerequisites:** Docker Desktop, Python 3.11+, Node 20+.
+
+```bash
+# 1. Config
+cp .env.example .env
+
+# 2. Start Postgres (host port 5433) + Redis (6379)
+docker compose up -d --wait
+
+# 3. Backend
+cd api
+python -m venv .venv
+.venv\Scripts\activate          # macOS/Linux: source .venv/bin/activate
+pip install -r requirements-dev.txt
+alembic upgrade head            # create tables
+
+# 4. Run the API  ->  http://localhost:8000/docs
+uvicorn app.main:app --reload --port 8000
+
+# 5. Run the background worker (second terminal, inside api/)
+celery -A app.workers.celery_app worker --pool=solo --loglevel=info
+```
+
+Check it works: `GET http://localhost:8000/api/v1/health` should return
+`{"status":"ok", "checks":{"database":"ok","redis":"ok"}}`.
+
+### Useful commands (inside `api/`)
+
+| Task | Command |
+|---|---|
+| Run tests | `pytest` |
+| Lint | `ruff check .` |
+| New migration | `alembic revision --autogenerate -m "message"` |
+| Apply migrations | `alembic upgrade head` |
+| Stop containers | `docker compose down` (from repo root) |
+
 ## Status
 
-🚧 Phase 0 — project setup.
+- [x] Phase 0 · Step 1 — Docker infra (Postgres, Redis)
+- [x] Phase 0 · Step 2 — FastAPI skeleton, models, migrations, Celery worker, tests
+- [ ] Phase 0 · Step 3 — Next.js frontend skeleton
+- [ ] Phase 0 · Step 4 — Document upload
