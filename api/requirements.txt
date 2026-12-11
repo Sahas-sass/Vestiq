@@ -5,5 +5,5 @@ sqlalchemy==2.0.*
 psycopg[binary]==3.2.*
 alembic==1.14.*
 celery==5.4.*
-redis==5.2.*
+redis==6.*
 python-multipart==0.0.*
