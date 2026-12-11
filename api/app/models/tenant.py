@@ -20,7 +20,9 @@ class Tenant(UUIDPk, Timestamps, Base):
     city: Mapped[str | None] = mapped_column(String(120))
     address: Mapped[str | None] = mapped_column(String(500))
     tier: Mapped[SupplierTier] = mapped_column(
-        Enum(SupplierTier, native_enum=False, length=20), default=SupplierTier.TIER_1, nullable=False
+        Enum(SupplierTier, native_enum=False, length=20),
+        default=SupplierTier.TIER_1,
+        nullable=False,
     )
     latitude: Mapped[float | None]
     longitude: Mapped[float | None]
