@@ -31,3 +31,28 @@ export type HealthResponse = {
   service: string;
   checks: Record<string, "ok" | "unavailable">;
 };
+
+export const DOCUMENT_TYPES = [
+  { value: "utility_bill", label: "Utility bill (electricity / water)" },
+  { value: "fuel_receipt", label: "Fuel receipt" },
+  { value: "fabric_invoice", label: "Fabric invoice" },
+  { value: "certificate", label: "Certificate (GRS, OEKO-TEX…)" },
+  { value: "water_report", label: "Water / wastewater report" },
+  { value: "spreadsheet", label: "Spreadsheet" },
+  { value: "other", label: "Other" },
+] as const;
+
+export type DocumentType = (typeof DOCUMENT_TYPES)[number]["value"];
+export type DocumentStatus = "uploaded" | "processing" | "needs_review" | "verified" | "failed";
+
+export type DocumentOut = {
+  id: string;
+  original_filename: string;
+  content_type: string;
+  size_bytes: number;
+  sha256: string;
+  doc_type: DocumentType;
+  status: DocumentStatus;
+  error_message: string | null;
+  created_at: string;
+};

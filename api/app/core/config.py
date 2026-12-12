@@ -24,6 +24,7 @@ class Settings(BaseSettings):
     jwt_secret: str = "change-me"
     cors_origins: str = "http://localhost:3000"
     upload_dir: str = "./storage/uploads"
+    max_upload_bytes: int = 20 * 1024 * 1024
 
     llm_api_key: str = ""
 

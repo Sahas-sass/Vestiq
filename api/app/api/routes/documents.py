@@ -1,0 +1,105 @@
+import logging
+import uuid
+from typing import Annotated
+
+from fastapi import APIRouter, File, Form, HTTPException, UploadFile, status
+from sqlalchemy import select
+
+from app.api.deps import CurrentTenant, DbSession
+from app.core.config import settings
+from app.models import Document
+from app.models.enums import DocumentType
+from app.schemas.document import DocumentOut
+from app.services.storage import UploadTooLargeError, resolve_path, save_upload
+from app.workers.tasks import process_document
+
+logger = logging.getLogger(__name__)
+
+router = APIRouter(prefix="/documents", tags=["documents"])
+
+ALLOWED_CONTENT_TYPES = {
+    "application/pdf",
+    "image/png",
+    "image/jpeg",
+    "image/webp",
+    "text/csv",
+    "application/vnd.ms-excel",
+    "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+}
+
+
+@router.post("", response_model=DocumentOut, status_code=status.HTTP_201_CREATED)
+def upload_document(
+    db: DbSession,
+    tenant: CurrentTenant,
+    file: Annotated[UploadFile, File()],
+    doc_type: Annotated[DocumentType, Form()] = DocumentType.OTHER,
+) -> Document:
+    content_type = (file.content_type or "").split(";")[0].strip().lower()
+    if content_type not in ALLOWED_CONTENT_TYPES:
+        raise HTTPException(
+            status.HTTP_415_UNSUPPORTED_MEDIA_TYPE,
+            f"Unsupported file type '{content_type or 'unknown'}'. Use PDF, image, CSV or Excel.",
+        )
+
+    filename = file.filename or "upload"
+    try:
+        stored = save_upload(file.file, tenant.id, filename, settings.max_upload_bytes)
+    except UploadTooLargeError:
+        limit_mb = settings.max_upload_bytes // (1024 * 1024)
+        raise HTTPException(
+            status.HTTP_413_REQUEST_ENTITY_TOO_LARGE, f"File exceeds {limit_mb} MB limit."
+        ) from None
+
+    if stored.size_bytes == 0:
+        resolve_path(stored.storage_path).unlink(missing_ok=True)
+        raise HTTPException(status.HTTP_400_BAD_REQUEST, "File is empty.")
+
+    existing = db.scalar(
+        select(Document).where(Document.tenant_id == tenant.id, Document.sha256 == stored.sha256)
+    )
+    if existing is not None:
+        resolve_path(stored.storage_path).unlink(missing_ok=True)
+        raise HTTPException(
+            status.HTTP_409_CONFLICT,
+            f"This file was already uploaded as '{existing.original_filename}'.",
+        )
+
+    doc = Document(
+        tenant_id=tenant.id,
+        original_filename=filename[:255],
+        content_type=content_type,
+        size_bytes=stored.size_bytes,
+        storage_path=stored.storage_path,
+        sha256=stored.sha256,
+        doc_type=doc_type,
+    )
+    db.add(doc)
+    db.commit()
+
+    try:
+        process_document.delay(str(doc.id))
+    except Exception:
+        # Upload is safe in the DB; it can be re-queued once the broker is back.
+        logger.exception("Could not enqueue processing for document %s", doc.id)
+
+    return doc
+
+
+@router.get("", response_model=list[DocumentOut])
+def list_documents(db: DbSession, tenant: CurrentTenant) -> list[Document]:
+    return list(
+        db.scalars(
+            select(Document)
+            .where(Document.tenant_id == tenant.id)
+            .order_by(Document.created_at.desc())
+        )
+    )
+
+
+@router.get("/{document_id}", response_model=DocumentOut)
+def get_document(document_id: uuid.UUID, db: DbSession, tenant: CurrentTenant) -> Document:
+    doc = db.get(Document, document_id)
+    if doc is None or doc.tenant_id != tenant.id:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "Document not found.")
+    return doc

@@ -88,4 +88,5 @@ http://localhost:3000 shows all services green.
 - [x] Phase 0 · Step 1 — Docker infra (Postgres, Redis)
 - [x] Phase 0 · Step 2 — FastAPI skeleton, models, migrations, Celery worker, tests
 - [x] Phase 0 · Step 3 — Next.js frontend skeleton
-- [ ] Phase 0 · Step 4 — Document upload
+- [x] Phase 0 · Step 4 — Document upload (SHA-256, dedupe, Celery processing stub)
+- [ ] Phase 0 · Step 5 — Auth (JWT) + tenant scoping
