@@ -62,10 +62,16 @@ uvicorn app.main:app --reload --port 8000
 
 # 5. Run the background worker (second terminal, inside api/)
 celery -A app.workers.celery_app worker --pool=solo --loglevel=info
+
+# 6. Run the frontend (third terminal)  ->  http://localhost:3000
+cd web
+npm install
+npm run dev
 ```
 
 Check it works: `GET http://localhost:8000/api/v1/health` should return
-`{"status":"ok", "checks":{"database":"ok","redis":"ok"}}`.
+`{"status":"ok", "checks":{"database":"ok","redis":"ok"}}`, and the dashboard at
+http://localhost:3000 shows all services green.
 
 ### Useful commands (inside `api/`)
 
@@ -81,5 +87,5 @@ Check it works: `GET http://localhost:8000/api/v1/health` should return
 
 - [x] Phase 0 · Step 1 — Docker infra (Postgres, Redis)
 - [x] Phase 0 · Step 2 — FastAPI skeleton, models, migrations, Celery worker, tests
-- [ ] Phase 0 · Step 3 — Next.js frontend skeleton
+- [x] Phase 0 · Step 3 — Next.js frontend skeleton
 - [ ] Phase 0 · Step 4 — Document upload
