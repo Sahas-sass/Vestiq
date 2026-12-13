@@ -22,6 +22,8 @@ class Settings(BaseSettings):
     redis_url: str = "redis://localhost:6379/0"
 
     jwt_secret: str = "change-me"
+    jwt_algorithm: str = "HS256"
+    access_token_expire_minutes: int = 60 * 12  # one working shift
     cors_origins: str = "http://localhost:3000"
     upload_dir: str = "./storage/uploads"
     max_upload_bytes: int = 20 * 1024 * 1024

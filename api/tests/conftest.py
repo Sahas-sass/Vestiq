@@ -31,6 +31,7 @@ def db_session() -> Generator[Session, None, None]:
 @pytest.fixture
 def client(db_session, tmp_path, monkeypatch) -> Generator[TestClient, None, None]:
     monkeypatch.setattr(settings, "upload_dir", str(tmp_path / "uploads"))
+    monkeypatch.setattr(settings, "jwt_secret", "test-secret-" + "x" * 32)
     app.dependency_overrides[get_db] = lambda: db_session
     try:
         yield TestClient(app)
@@ -46,3 +47,24 @@ def queued(monkeypatch) -> list[str]:
 
     monkeypatch.setattr(tasks.process_document, "delay", lambda doc_id: calls.append(doc_id))
     return calls
+
+
+def register(client: TestClient, email: str = "owner@factory.lk", company: str = "Acme Garments"):
+    res = client.post(
+        "/api/v1/auth/register",
+        json={
+            "company_name": company,
+            "full_name": "Test Owner",
+            "email": email,
+            "password": "secret-pass-1",
+        },
+    )
+    assert res.status_code == 201, res.text
+    return res.json()["access_token"]
+
+
+@pytest.fixture
+def auth_client(client) -> TestClient:
+    """Client logged in as the owner of a freshly registered factory."""
+    client.headers["Authorization"] = f"Bearer {register(client)}"
+    return client

@@ -7,3 +7,6 @@ alembic==1.14.*
 celery==5.4.*
 redis==6.*
 python-multipart==0.0.*
+pyjwt==2.*
+bcrypt==4.*
+email-validator==2.*

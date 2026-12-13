@@ -5,7 +5,7 @@ from typing import Annotated
 from fastapi import APIRouter, File, Form, HTTPException, UploadFile, status
 from sqlalchemy import select
 
-from app.api.deps import CurrentTenant, DbSession
+from app.api.deps import CurrentTenant, CurrentUser, DbSession
 from app.core.config import settings
 from app.models import Document
 from app.models.enums import DocumentType
@@ -31,6 +31,7 @@ ALLOWED_CONTENT_TYPES = {
 @router.post("", response_model=DocumentOut, status_code=status.HTTP_201_CREATED)
 def upload_document(
     db: DbSession,
+    user: CurrentUser,
     tenant: CurrentTenant,
     file: Annotated[UploadFile, File()],
     doc_type: Annotated[DocumentType, Form()] = DocumentType.OTHER,
@@ -67,6 +68,7 @@ def upload_document(
 
     doc = Document(
         tenant_id=tenant.id,
+        uploaded_by=user.id,
         original_filename=filename[:255],
         content_type=content_type,
         size_bytes=stored.size_bytes,
