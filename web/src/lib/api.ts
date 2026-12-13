@@ -10,9 +10,32 @@ export class ApiError extends Error {
   }
 }
 
-/** Fetch JSON from the Vestiq API. Throws ApiError on non-2xx responses. */
+const TOKEN_KEY = "vestiq.token";
+
+export const tokenStore = {
+  get: (): string | null =>
+    typeof window === "undefined" ? null : window.localStorage.getItem(TOKEN_KEY),
+  set: (token: string) => window.localStorage.setItem(TOKEN_KEY, token),
+  clear: () => window.localStorage.removeItem(TOKEN_KEY),
+};
+
+/** Called when the API rejects the stored token (set by AuthProvider). */
+let onUnauthorized: (() => void) | null = null;
+export function setUnauthorizedHandler(handler: (() => void) | null) {
+  onUnauthorized = handler;
+}
+
+/** Fetch JSON from the Vestiq API, sending the stored token. Throws ApiError on non-2xx. */
 export async function apiFetch<T>(path: string, init: RequestInit = {}): Promise<T> {
-  const res = await fetch(`${API_BASE}${path}`, init);
+  const headers = new Headers(init.headers);
+  const token = tokenStore.get();
+  if (token && !headers.has("Authorization")) headers.set("Authorization", `Bearer ${token}`);
+
+  const res = await fetch(`${API_BASE}${path}`, { ...init, headers });
+  if (res.status === 401 && token && !path.startsWith("/auth/login")) {
+    tokenStore.clear();
+    onUnauthorized?.();
+  }
   if (!res.ok) {
     let detail = res.statusText;
     try {
@@ -55,4 +78,22 @@ export type DocumentOut = {
   status: DocumentStatus;
   error_message: string | null;
   created_at: string;
+};
+
+export type TokenOut = { access_token: string; token_type: "bearer" };
+
+export type UserOut = {
+  id: string;
+  email: string;
+  full_name: string;
+  role: "owner" | "manager" | "supplier" | "buyer_viewer";
+  tenant: { id: string; name: string; country: string; city: string | null; tier: string };
+};
+
+export type RegisterIn = {
+  company_name: string;
+  full_name: string;
+  email: string;
+  password: string;
+  city?: string;
 };
