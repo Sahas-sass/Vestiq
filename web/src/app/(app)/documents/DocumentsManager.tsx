@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 
+import { useAuth } from "@/components/AuthProvider";
 import {
   API_BASE,
   ApiError,
@@ -16,6 +17,8 @@ const ACCEPT = ".pdf,.png,.jpg,.jpeg,.webp,.csv,.xls,.xlsx";
 const IN_FLIGHT: DocumentStatus[] = ["uploaded", "processing"];
 
 export function DocumentsManager() {
+  const { user } = useAuth();
+  const canUpload = user !== null && user.role !== "buyer_viewer";
   const [docs, setDocs] = useState<DocumentOut[] | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
 
@@ -44,7 +47,13 @@ export function DocumentsManager() {
 
   return (
     <div className="space-y-8">
-      <UploadForm onUploaded={refresh} />
+      {canUpload ? (
+        <UploadForm onUploaded={refresh} />
+      ) : (
+        <p className="rounded-xl border border-stone-200 bg-white px-5 py-4 text-sm text-stone-600">
+          You have read-only access to documents for this factory.
+        </p>
+      )}
       <section>
         <h2 className="mb-3 text-sm font-semibold tracking-wide text-stone-500 uppercase">
           Uploaded documents
@@ -52,7 +61,9 @@ export function DocumentsManager() {
         {loadError && <p className="text-red-700">Could not load documents: {loadError}</p>}
         {!loadError && docs === null && <p className="text-stone-500">Loading…</p>}
         {docs && docs.length === 0 && (
-          <p className="text-stone-500">No documents yet. Upload your first bill above.</p>
+          <p className="text-stone-500">
+            {canUpload ? "No documents yet. Upload your first bill above." : "No documents yet."}
+          </p>
         )}
         {docs && docs.length > 0 && <DocumentsTable docs={docs} />}
       </section>

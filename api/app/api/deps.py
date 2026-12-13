@@ -1,3 +1,4 @@
+from collections.abc import Callable
 from typing import Annotated
 
 from fastapi import Depends, HTTPException, status
@@ -8,6 +9,7 @@ from app.core.config import settings
 from app.core.security import InvalidTokenError, decode_access_token
 from app.db.session import get_db
 from app.models import Tenant, User
+from app.models.enums import UserRole
 
 DbSession = Annotated[Session, Depends(get_db)]
 
@@ -40,3 +42,38 @@ def get_current_tenant(user: CurrentUser) -> Tenant:
 
 
 CurrentTenant = Annotated[Tenant, Depends(get_current_tenant)]
+
+
+def require_roles(*allowed_roles: UserRole) -> Callable[[User], User]:
+    """Return a dependency that ensures the current user holds one of `allowed_roles`."""
+    allowed = frozenset(allowed_roles)
+
+    def _check_role(user: CurrentUser) -> User:
+        if user.role not in allowed:
+            raise HTTPException(
+                status.HTTP_403_FORBIDDEN,
+                "Insufficient permissions for this action.",
+            )
+        return user
+
+    return _check_role
+
+
+RequireOwner = Annotated[User, Depends(require_roles(UserRole.OWNER))]
+RequireFactoryStaff = Annotated[
+    User, Depends(require_roles(UserRole.OWNER, UserRole.MANAGER))
+]
+RequireDocumentUploader = Annotated[
+    User, Depends(require_roles(UserRole.OWNER, UserRole.MANAGER, UserRole.SUPPLIER))
+]
+RequireDocumentViewer = Annotated[
+    User,
+    Depends(
+        require_roles(
+            UserRole.OWNER,
+            UserRole.MANAGER,
+            UserRole.SUPPLIER,
+            UserRole.BUYER_VIEWER,
+        )
+    ),
+]

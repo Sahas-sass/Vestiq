@@ -56,6 +56,7 @@ python -m venv .venv
 .venv\Scripts\activate          # macOS/Linux: source .venv/bin/activate
 pip install -r requirements-dev.txt
 alembic upgrade head            # create tables
+python -m app.seed              # optional: create Demo Factory login
 
 # 4. Run the API  ->  http://localhost:8000/docs
 uvicorn app.main:app --reload --port 8000
@@ -70,8 +71,7 @@ npm run dev
 ```
 
 Check it works: `GET http://localhost:8000/api/v1/health` should return
-`{"status":"ok", "checks":{"database":"ok","redis":"ok"}}`, and the dashboard at
-http://localhost:3000 shows all services green.
+`{"status":"ok", "checks":{"database":"ok","redis":"ok"}}`. Open http://localhost:3000, register a new factory account, or sign in with the seeded demo account (`manager@demo.vestiq.lk` / `demo1234`) to see all services green.
 
 ### Useful commands (inside `api/`)
 
@@ -79,9 +79,15 @@ http://localhost:3000 shows all services green.
 |---|---|
 | Run tests | `pytest` |
 | Lint | `ruff check .` |
+| Seed demo login | `python -m app.seed` |
 | New migration | `alembic revision --autogenerate -m "message"` |
 | Apply migrations | `alembic upgrade head` |
 | Stop containers | `docker compose down` (from repo root) |
+
+### Roles & production config
+
+- **Roles:** `owner`, `manager`, `supplier`, and `buyer_viewer`. Factory owners and managers can upload and view all tenant documents; suppliers can upload and access only their own uploads; `buyer_viewer` accounts are read-only.
+- **Production deployment:** See `infra/README.md` and `infra/.env.production.example`. When `APP_ENV=production`, the API refuses to start unless `JWT_SECRET` is a strong 32+ character secret and `CORS_ORIGINS` lists explicit `https://` origins.
 
 ## Status
 
@@ -89,4 +95,4 @@ http://localhost:3000 shows all services green.
 - [x] Phase 0 · Step 2 — FastAPI skeleton, models, migrations, Celery worker, tests
 - [x] Phase 0 · Step 3 — Next.js frontend skeleton
 - [x] Phase 0 · Step 4 — Document upload (SHA-256, dedupe, Celery processing stub)
-- [ ] Phase 0 · Step 5 — Auth (JWT) + tenant scoping
+- [x] Phase 0 · Step 5 — Auth (JWT), tenant scoping, RBAC & production config

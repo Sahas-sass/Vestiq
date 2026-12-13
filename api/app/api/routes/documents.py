@@ -5,10 +5,15 @@ from typing import Annotated
 from fastapi import APIRouter, File, Form, HTTPException, UploadFile, status
 from sqlalchemy import select
 
-from app.api.deps import CurrentTenant, CurrentUser, DbSession
+from app.api.deps import (
+    CurrentTenant,
+    DbSession,
+    RequireDocumentUploader,
+    RequireDocumentViewer,
+)
 from app.core.config import settings
 from app.models import Document
-from app.models.enums import DocumentType
+from app.models.enums import DocumentType, UserRole
 from app.schemas.document import DocumentOut
 from app.services.storage import UploadTooLargeError, resolve_path, save_upload
 from app.workers.tasks import process_document
@@ -31,7 +36,7 @@ ALLOWED_CONTENT_TYPES = {
 @router.post("", response_model=DocumentOut, status_code=status.HTTP_201_CREATED)
 def upload_document(
     db: DbSession,
-    user: CurrentUser,
+    user: RequireDocumentUploader,
     tenant: CurrentTenant,
     file: Annotated[UploadFile, File()],
     doc_type: Annotated[DocumentType, Form()] = DocumentType.OTHER,
@@ -89,19 +94,30 @@ def upload_document(
 
 
 @router.get("", response_model=list[DocumentOut])
-def list_documents(db: DbSession, tenant: CurrentTenant) -> list[Document]:
-    return list(
-        db.scalars(
-            select(Document)
-            .where(Document.tenant_id == tenant.id)
-            .order_by(Document.created_at.desc())
-        )
-    )
+def list_documents(
+    db: DbSession,
+    user: RequireDocumentViewer,
+    tenant: CurrentTenant,
+) -> list[Document]:
+    stmt = select(Document).where(Document.tenant_id == tenant.id)
+    if user.role == UserRole.SUPPLIER:
+        stmt = stmt.where(Document.uploaded_by == user.id)
+    return list(db.scalars(stmt.order_by(Document.created_at.desc())))
 
 
 @router.get("/{document_id}", response_model=DocumentOut)
-def get_document(document_id: uuid.UUID, db: DbSession, tenant: CurrentTenant) -> Document:
+def get_document(
+    document_id: uuid.UUID,
+    db: DbSession,
+    user: RequireDocumentViewer,
+    tenant: CurrentTenant,
+) -> Document:
     doc = db.get(Document, document_id)
     if doc is None or doc.tenant_id != tenant.id:
         raise HTTPException(status.HTTP_404_NOT_FOUND, "Document not found.")
+    if user.role == UserRole.SUPPLIER and doc.uploaded_by != user.id:
+        raise HTTPException(
+            status.HTTP_403_FORBIDDEN,
+            "Insufficient permissions for this action.",
+        )
     return doc

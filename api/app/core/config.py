@@ -1,10 +1,12 @@
 from functools import lru_cache
 from pathlib import Path
+from urllib.parse import urlparse
 
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 # Repo root holds the shared .env (api/app/core/config.py -> parents[3])
 ROOT_DIR = Path(__file__).resolve().parents[3]
+_LOCAL_HOSTS = {"localhost", "127.0.0.1", "0.0.0.0", "::1"}
 
 
 class Settings(BaseSettings):
@@ -32,7 +34,34 @@ class Settings(BaseSettings):
 
     @property
     def cors_origin_list(self) -> list[str]:
-        return [o.strip() for o in self.cors_origins.split(",") if o.strip()]
+        return [o.strip().rstrip("/") for o in self.cors_origins.split(",") if o.strip()]
+
+    def validate_production_settings(self) -> None:
+        """Fail fast at startup if security-critical settings are unsafe in production."""
+        if self.app_env != "production":
+            return
+
+        if self.jwt_secret.startswith("change-me") or len(self.jwt_secret) < 32:
+            raise RuntimeError("Set JWT_SECRET to a random 32+ character value in production.")
+
+        origins = self.cors_origin_list
+        if not origins:
+            raise RuntimeError(
+                "Set CORS_ORIGINS to one or more explicit https:// origins in production."
+            )
+        for origin in origins:
+            parsed = urlparse(origin)
+            if (
+                origin == "*"
+                or parsed.scheme != "https"
+                or not parsed.netloc
+                or parsed.path != ""
+                or parsed.hostname in _LOCAL_HOSTS
+            ):
+                raise RuntimeError(
+                    f"Invalid production CORS origin '{origin}'. "
+                    "Use explicit https:// origins without wildcards or localhost."
+                )
 
 
 @lru_cache
