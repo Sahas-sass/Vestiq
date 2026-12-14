@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useState } from "react";
 
 import { useAuth } from "@/components/AuthProvider";
@@ -15,7 +16,7 @@ const FILTERS: Filter[] = ["all", "needs_review", "verified", "failed"];
 export function DocumentsManager() {
   const { user } = useAuth();
   const canUpload = user !== null && user.role !== "buyer_viewer";
-  const { docs, error, refresh } = useDocuments();
+  const { docs, error } = useDocuments();
   const [filter, setFilter] = useState<Filter>("all");
   const [query, setQuery] = useState("");
 
@@ -28,7 +29,7 @@ export function DocumentsManager() {
   return (
     <>
       {canUpload ? (
-        <UploadForm onUploaded={refresh} />
+        <UploadForm />
       ) : (
         <Card>You can view documents for this factory, but not upload them.</Card>
       )}
@@ -100,7 +101,12 @@ function DocumentsTable({ docs }: { docs: DocumentOut[] }) {
         {docs.map((d) => (
           <tr key={d.id} className="align-top">
             <td className="py-4 pr-4">
-              <p className="font-medium [overflow-wrap:anywhere]">{d.original_filename}</p>
+              <Link
+                href={`/documents/${d.id}`}
+                className="font-medium underline underline-offset-4 [overflow-wrap:anywhere] hover:text-scope2"
+              >
+                {d.original_filename}
+              </Link>
               <p className="mt-0.5 text-muted" title={`SHA-256 ${d.sha256}`}>
                 {formatSize(d.size_bytes)}, fingerprint <span className="font-mono text-xs">{d.sha256.slice(0, 8)}</span>
               </p>

@@ -1,20 +1,21 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useRouter } from "next/navigation";
+import { useState } from "react";
 
 import { UploadIcon } from "@/components/icons";
 import { Card } from "@/components/ui";
-import { API_BASE, ApiError, apiFetch, DOCUMENT_TYPES, type DocumentOut, type DocumentType } from "@/lib/api";
+import { ApiError, apiFetch, DOCUMENT_TYPES, type DocumentOut, type DocumentType } from "@/lib/api";
 
 const ACCEPT = ".pdf,.png,.jpg,.jpeg,.webp,.csv,.xls,.xlsx";
 
-export function UploadForm({ onUploaded }: { onUploaded: () => void }) {
-  const inputRef = useRef<HTMLInputElement>(null);
+export function UploadForm() {
+  const router = useRouter();
   const [file, setFile] = useState<File | null>(null);
   const [docType, setDocType] = useState<DocumentType>("utility_bill");
   const [dragging, setDragging] = useState(false);
   const [busy, setBusy] = useState(false);
-  const [message, setMessage] = useState<{ ok: boolean; text: string } | null>(null);
+  const [message, setMessage] = useState<string | null>(null);
 
   function choose(next: File | undefined) {
     if (!next) return;
@@ -32,14 +33,10 @@ export function UploadForm({ onUploaded }: { onUploaded: () => void }) {
     body.append("doc_type", docType);
     try {
       const doc = await apiFetch<DocumentOut>("/documents", { method: "POST", body });
-      setMessage({ ok: true, text: `Uploaded ${doc.original_filename}.` });
-      setFile(null);
-      if (inputRef.current) inputRef.current.value = "";
-      onUploaded();
+      router.push(`/documents/${doc.id}`);
     } catch (err) {
-      const text = err instanceof ApiError ? err.message : `Upload failed (${API_BASE} unreachable).`;
-      setMessage({ ok: false, text });
-    } finally {
+      const text = err instanceof ApiError ? err.message : "Upload failed. Check your connection and try again.";
+      setMessage(text);
       setBusy(false);
     }
   }
@@ -72,7 +69,6 @@ export function UploadForm({ onUploaded }: { onUploaded: () => void }) {
             {file ? "Click to choose a different file" : "PDF, photo, CSV or Excel, up to 20 MB"}
           </span>
           <input
-            ref={inputRef}
             type="file"
             accept={ACCEPT}
             disabled={busy}
@@ -104,8 +100,8 @@ export function UploadForm({ onUploaded }: { onUploaded: () => void }) {
             {busy ? "Uploading…" : "Upload"}
           </button>
         </div>
-        <p role="status" className={`text-sm ${message ? "mt-3" : ""} ${message?.ok ? "text-scope2" : "text-red-700"}`}>
-          {message?.text}
+        <p role="alert" className={`text-sm text-red-700 ${message ? "mt-3" : ""}`}>
+          {message}
         </p>
       </form>
     </Card>
