@@ -17,8 +17,9 @@ export function usePolling(docs: DocumentOut[], refresh: () => void) {
   }, [pending, refresh]);
 }
 
-export function useDocuments() {
-  const { data: docs, error, refresh } = useApi<DocumentOut[]>("/documents");
+/** Pass false for roles that may not see documents. */
+export function useDocuments(enabled = true) {
+  const { data: docs, error, refresh } = useApi<DocumentOut[]>(enabled ? "/documents" : null);
   usePolling(docs ?? [], refresh);
   return { docs, error, refresh };
 }
