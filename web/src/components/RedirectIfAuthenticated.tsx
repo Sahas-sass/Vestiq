@@ -11,7 +11,7 @@ export function RedirectIfAuthenticated({ children }: { children: React.ReactNod
   const router = useRouter();
 
   useEffect(() => {
-    if (status === "authenticated") router.replace("/");
+    if (status === "authenticated") router.replace("/dashboard");
   }, [status, router]);
 
   return <>{children}</>;

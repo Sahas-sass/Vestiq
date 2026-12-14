@@ -34,9 +34,9 @@ export function RegisterForm() {
     <div className="space-y-6">
       <div>
         <h1 className="text-2xl font-semibold tracking-tight">Create your factory account</h1>
-        <p className="mt-1 text-stone-600">You&apos;ll be the owner of this workspace.</p>
+        <p className="mt-1 text-muted">You&apos;ll be the owner of this workspace.</p>
       </div>
-      <form onSubmit={handleSubmit} className="space-y-4 rounded-xl border border-stone-200 bg-white p-5">
+      <form onSubmit={handleSubmit} className="space-y-4 rounded-2xl border border-line bg-white p-5">
         <Field label="Factory / company name" name="company_name" required minLength={2} />
         <Field label="City" name="city" placeholder="e.g. Katunayake" />
         <Field label="Your name" name="full_name" autoComplete="name" required minLength={2} />
@@ -52,10 +52,10 @@ export function RegisterForm() {
         <FormError message={error} />
         <SubmitButton busy={busy}>{busy ? "Creating account…" : "Create account"}</SubmitButton>
       </form>
-      <p className="text-sm text-stone-600">
+      <p className="text-sm text-muted">
         Already registered?{" "}
-        <Link href="/login" className="font-medium text-emerald-800 hover:underline">
-          Sign in
+        <Link href="/login" className="font-medium text-forest underline underline-offset-4">
+          Log in
         </Link>
       </p>
     </div>

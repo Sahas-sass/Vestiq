@@ -27,18 +27,18 @@ export function LoginForm() {
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="text-2xl font-semibold tracking-tight">Sign in</h1>
-        <p className="mt-1 text-stone-600">Access your factory&apos;s compliance workspace.</p>
+        <h1 className="text-2xl font-semibold tracking-tight">Log in</h1>
+        <p className="mt-1 text-muted">Access your factory&apos;s compliance workspace.</p>
       </div>
-      <form onSubmit={handleSubmit} className="space-y-4 rounded-xl border border-stone-200 bg-white p-5">
+      <form onSubmit={handleSubmit} className="space-y-4 rounded-2xl border border-line bg-white p-5">
         <Field label="Email" name="email" type="email" autoComplete="email" required />
         <Field label="Password" name="password" type="password" autoComplete="current-password" required />
         <FormError message={error} />
-        <SubmitButton busy={busy}>{busy ? "Signing in…" : "Sign in"}</SubmitButton>
+        <SubmitButton busy={busy}>{busy ? "Logging in…" : "Log in"}</SubmitButton>
       </form>
-      <p className="text-sm text-stone-600">
+      <p className="text-sm text-muted">
         New factory?{" "}
-        <Link href="/register" className="font-medium text-emerald-800 hover:underline">
+        <Link href="/register" className="font-medium text-forest underline underline-offset-4">
           Create an account
         </Link>
       </p>
