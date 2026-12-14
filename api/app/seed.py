@@ -1,4 +1,4 @@
-"""Create the demo factory: a login plus three months of verified history.
+"""Create the demo factory: one login per role plus three months of verified history.
 
 Usage (inside api/):  python -m app.seed
 
@@ -19,37 +19,47 @@ from app.workers.tasks import process_document
 
 DEMO_TENANT = "Demo Factory"
 DEMO_EMAIL = "manager@demo.vestiq.lk"
+SUPPLIER_EMAIL = "supplier@demo.vestiq.lk"
+BUYER_EMAIL = "buyer@demo.vestiq.lk"
+DEMO_USERS = {
+    DEMO_EMAIL: ("Demo Manager", UserRole.MANAGER),
+    SUPPLIER_EMAIL: ("Example Knit Mills", UserRole.SUPPLIER),
+    BUYER_EMAIL: ("Demo Buyer", UserRole.BUYER_VIEWER),
+}
 HISTORY_DIR = ROOT_DIR / "samples" / "documents" / "history"
 
 
-def seed_login(db: Session) -> User:
-    user = db.scalar(select(User).where(User.email == DEMO_EMAIL))
-    if user is None:
-        user = User(
-            tenant=Tenant(name=DEMO_TENANT, city="Colombo"),
-            email=DEMO_EMAIL,
-            full_name="Demo Manager",
-            hashed_password=hash_password(settings.demo_password),
-            role=UserRole.OWNER,
-        )
-        db.add(user)
-        db.commit()
-    return user
+def seed_logins(db: Session) -> dict[str, User]:
+    users = {u.email: u for u in db.scalars(select(User).where(User.email.in_(DEMO_USERS)))}
+    tenant = users[DEMO_EMAIL].tenant if users else Tenant(name=DEMO_TENANT, city="Colombo")
+    for email, (name, role) in DEMO_USERS.items():
+        if email not in users:
+            users[email] = User(
+                tenant=tenant,
+                email=email,
+                full_name=name,
+                hashed_password=hash_password(settings.demo_password),
+                role=role,
+            )
+            db.add(users[email])
+    db.commit()
+    return users
 
 
-def seed_history(db: Session, user: User) -> int:
+def seed_history(db: Session, manager: User, supplier: User) -> int:
     """Run the history PDFs through the same steps as a real upload. Skipped if data exists."""
-    if db.scalar(select(Document.id).where(Document.tenant_id == user.tenant_id).limit(1)):
+    if db.scalar(select(Document.id).where(Document.tenant_id == manager.tenant_id).limit(1)):
         return 0
 
     files = sorted(HISTORY_DIR.glob("*.pdf"))
     for path in files:
         is_bill = path.name.startswith("ceb_")
         with path.open("rb") as src:
-            stored = save_upload(src, user.tenant_id, path.name, settings.max_upload_bytes)
+            stored = save_upload(src, manager.tenant_id, path.name, settings.max_upload_bytes)
         doc = Document(
-            tenant_id=user.tenant_id,
-            uploaded_by=user.id,
+            tenant_id=manager.tenant_id,
+            # The mill sends its own invoices
+            uploaded_by=manager.id if is_bill else supplier.id,
             original_filename=path.name,
             content_type="application/pdf",
             size_bytes=stored.size_bytes,
@@ -61,7 +71,7 @@ def seed_history(db: Session, user: User) -> int:
         db.commit()
         process_document(str(doc.id))
         db.expire_all()
-        verify_document(db, doc, user, {})
+        verify_document(db, doc, manager, {})
         db.commit()
     return len(files)
 
@@ -72,11 +82,12 @@ def main() -> None:
     key, settings.llm_api_key = settings.llm_api_key, ""
     try:
         with SessionLocal() as db:
-            user = seed_login(db)
-            count = seed_history(db, user)
+            users = seed_logins(db)
+            count = seed_history(db, users[DEMO_EMAIL], users[SUPPLIER_EMAIL])
     finally:
         settings.llm_api_key = key
-    print(f"Demo login: {DEMO_EMAIL} / {settings.demo_password} ({count} documents added)")
+    print(f"Demo logins (password {settings.demo_password}): {', '.join(DEMO_USERS)}")
+    print(f"{count} documents added")
 
 
 if __name__ == "__main__":
