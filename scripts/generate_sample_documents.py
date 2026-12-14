@@ -1,4 +1,4 @@
-"""Generate the three mock PDFs used in the live demo.
+"""Generate the mock PDFs: three for the live demo, plus earlier months for the demo history.
 
 Usage (repo root):  api/.venv/Scripts/python scripts/generate_sample_documents.py
 
@@ -6,6 +6,7 @@ Output is deterministic, so the SHA-256 of each file stays the same between runs
 All companies, account numbers, rates and certificates here are invented.
 """
 
+from datetime import date, timedelta
 from pathlib import Path
 
 from reportlab.lib import colors
@@ -107,14 +108,17 @@ def build(filename: str, doc_title: str, story: list) -> None:
     print(f"{path.relative_to(OUT_DIR.parents[1])}  {path.stat().st_size} bytes")
 
 
-def electricity_bill() -> None:
+def electricity_bill(
+    filename: str,
+    month: date,
+    number: str,
+    readings: list[tuple[int, int]],  # previous and current for day, peak and off-peak
+) -> None:
     color = "#7A1F2B"
-    # (label, previous reading, current reading, illustrative LKR rate)
-    blocks = [
-        ("Day (05:30-18:30)", 812_450, 839_850, 20.50),
-        ("Peak (18:30-22:30)", 226_310, 233_660, 31.00),
-        ("Off-peak (22:30-05:30)", 401_275, 414_775, 15.00),
-    ]
+    names = ["Day (05:30-18:30)", "Peak (18:30-22:30)", "Off-peak (22:30-05:30)"]
+    rates = [20.50, 31.00, 15.00]  # illustrative LKR per kWh
+    blocks = [(n, *r, rate) for n, r, rate in zip(names, readings, rates, strict=True)]
+    month_end = (month + timedelta(days=31)).replace(day=1) - timedelta(days=1)
     rows = [["Time block", "Previous", "Current", "Units (kWh)", "Rate (LKR)", "Amount (LKR)"]]
     units = energy = 0
     for label, prev, curr, rate in blocks:
@@ -128,7 +132,7 @@ def electricity_bill() -> None:
     demand, fixed = 165 * 1_500, 5_000
     total = energy + demand + fixed
 
-    build("ceb_electricity_bill_2026-11.pdf", "Electricity bill - November 2026", [
+    build(filename, f"Electricity bill - {month:%B %Y}", [
         side_by_side(
             title("Ceylon Electricity Board", color),
             Paragraph("<b>ELECTRICITY BILL</b><br/>Bulk supply - Industrial (I-2)", RIGHT),
@@ -142,10 +146,10 @@ def electricity_bill() -> None:
         ]),
         heading("Billing details", color),
         key_values([
-            ("Invoice number", "CEB-2026-11-048213"),
-            ("Billing period", "2026-11-01 to 2026-11-30"),
-            ("Bill date", "2026-12-03"),
-            ("Due date", "2026-12-24"),
+            ("Invoice number", number),
+            ("Billing period", f"{month} to {month_end}"),
+            ("Bill date", str(month_end + timedelta(days=3))),
+            ("Due date", str(month_end + timedelta(days=24))),
         ]),
         heading("Energy consumption", color),
         grid(rows, [0.26, 0.13, 0.13, 0.15, 0.14, 0.19], color, total_row=True),
@@ -163,10 +167,17 @@ def electricity_bill() -> None:
     ])
 
 
-def fabric_invoice() -> None:
+def fabric_invoice(
+    filename: str,
+    number: str,
+    day: str,
+    mill: tuple[str, str],  # name and address
+    order: str,
+    lines: list[tuple[str, int, float]],  # description, kg, USD per kg
+    composition: str,
+    certificate: str | None = None,
+) -> None:
     color = "#1F4E5F"
-    lines = [("Single jersey 180 gsm, dyed - Navy", 1_500, 5.85),
-             ("Single jersey 180 gsm, dyed - White", 900, 5.60)]
     rows = [["Description", "HS code", "Net weight (kg)", "USD / kg", "Amount (USD)"]]
     weight = amount = 0
     for label, kg, price in lines:
@@ -175,34 +186,45 @@ def fabric_invoice() -> None:
         rows.append([label, "6006.22", f"{kg:,}", f"{price:.2f}", f"{kg * price:,.2f}"])
     rows.append(["Total", "", f"{weight:,}", "", f"{amount:,.2f}"])
 
-    build("recycled_fabric_invoice_SLT-2026-1187.pdf", "Commercial invoice SLT-2026-1187", [
+    claim = []
+    if certificate:
+        claim = [
+            ("Recycled content claim", "Global Recycled Standard (GRS)"),
+            ("Supplier GRS certificate no.", certificate),
+        ]
+
+    build(filename, f"Commercial invoice {number}", [
         side_by_side(
-            title(MILL, color, size=14),
-            Paragraph("<b>COMMERCIAL INVOICE</b><br/>SLT-2026-1187", RIGHT),
+            title(mill[0], color, size=14),
+            Paragraph(f"<b>COMMERCIAL INVOICE</b><br/>{number}", RIGHT),
         ),
-        Paragraph(MILL_ADDRESS, SMALL),
+        Paragraph(mill[1], SMALL),
         heading("Invoice details", color),
         key_values([
-            ("Invoice number", "SLT-2026-1187"),
-            ("Invoice date", "2026-11-18"),
-            ("Supplier (mill)", MILL),
+            ("Invoice number", number),
+            ("Invoice date", day),
+            ("Supplier (mill)", mill[0]),
             ("Buyer", f"{FACTORY}, {FACTORY_ADDRESS}"),
-            ("Purchase order", "PO-DF-20451"),
+            ("Purchase order", order),
             ("Delivery terms", "Delivered to factory, 30 days net"),
         ]),
         heading("Goods", color),
         grid(rows, [0.40, 0.12, 0.17, 0.13, 0.18], color, total_row=True),
         heading("Material declaration", color),
         key_values([
-            ("Fibre composition", "60% Recycled Cotton, 40% Recycled Polyester"),
+            ("Fibre composition", composition),
             ("Total net weight", f"{weight:,} kg"),
             ("Country of origin", "Sri Lanka"),
-            ("Recycled content claim", "Global Recycled Standard (GRS)"),
-            ("Supplier GRS certificate no.", CERT_NO),
+            *claim,
             ("Total invoice value", f"<b>USD {amount:,.2f}</b>"),
         ]),
         Spacer(1, 8),
-        Paragraph("Certificate copy is supplied separately by the mill on request.", SMALL),
+        Paragraph(
+            "Certificate copy is supplied separately by the mill on request."
+            if certificate
+            else "Conventional fabric. No recycled content is claimed.",
+            SMALL,
+        ),
     ])
 
 
@@ -245,7 +267,40 @@ def grs_certificate() -> None:
 
 
 if __name__ == "__main__":
-    OUT_DIR.mkdir(parents=True, exist_ok=True)
-    electricity_bill()
-    fabric_invoice()
+    (OUT_DIR / "history").mkdir(parents=True, exist_ok=True)
+
+    # Uploaded live during the demo
+    electricity_bill(
+        "ceb_electricity_bill_2026-11.pdf", date(2026, 11, 1), "CEB-2026-11-048213",
+        [(812_450, 839_850), (226_310, 233_660), (401_275, 414_775)],
+    )
+    fabric_invoice(
+        "recycled_fabric_invoice_SLT-2026-1187.pdf", "SLT-2026-1187", "2026-11-18",
+        (MILL, MILL_ADDRESS), "PO-DF-20451",
+        [("Single jersey 180 gsm, dyed - Navy", 1_500, 5.85),
+         ("Single jersey 180 gsm, dyed - White", 900, 5.60)],
+        "60% Recycled Cotton, 40% Recycled Polyester", CERT_NO,
+    )
     grs_certificate()
+
+    # Already verified when the demo starts (loaded by api/app/seed.py)
+    history = [
+        (date(2026, 8, 1), "039874", (30_300, 8_100, 15_000), "EKM-26-0802", "2026-08-12", 2_550),
+        (date(2026, 9, 1), "042655", (29_400, 7_900, 14_600), "EKM-26-0915", "2026-09-10", 2_480),
+        (date(2026, 10, 1), "045431", (28_700, 7_700, 14_200), "EKM-26-1031", "2026-10-14", 2_420),
+    ]
+    meter = [812_450, 226_310, 401_275]  # November's opening readings, minus the units since
+    meter = [m - sum(h[2][i] for h in history) for i, m in enumerate(meter)]
+    for number, (month, bill_no, units, invoice_no, day, kg) in enumerate(history):
+        readings = [(m, m + u) for m, u in zip(meter, units, strict=True)]
+        meter = [current for _, current in readings]
+        electricity_bill(
+            f"history/ceb_electricity_bill_{month:%Y-%m}.pdf", month,
+            f"CEB-{month:%Y-%m}-{bill_no}", readings,
+        )
+        fabric_invoice(
+            f"history/fabric_invoice_{invoice_no}.pdf", invoice_no, day,
+            ("Example Knit Mills (Pvt) Ltd", "Unit 3, Industrial Estate, Horana, Sri Lanka"),
+            f"PO-DF-{20310 + number * 47}", [("Single jersey 180 gsm, dyed", kg, 5.20)],
+            "60% Cotton, 40% Polyester",
+        )
