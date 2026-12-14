@@ -134,7 +134,15 @@ certificate) to upload live. `history/` holds three earlier months that the seed
 
 ### Roles & production config
 
-- **Roles:** `owner`, `manager`, `supplier`, and `buyer_viewer`. Factory owners and managers can upload and view all tenant documents; suppliers can upload and access only their own uploads; `buyer_viewer` accounts are read-only.
+- **Roles:** each person sees only what they need. The API enforces this, not just the website.
+
+  | Role | Opens | Demo login |
+  |---|---|---|
+  | `owner`, `manager` | Dashboard, Documents, Passports. Can upload, confirm and create passports | `manager@demo.vestiq.lk` |
+  | `supplier` | Documents only, and only their own uploads | `supplier@demo.vestiq.lk` |
+  | `buyer_viewer` | Dashboard and Passports, read-only. No factory documents | `buyer@demo.vestiq.lk` |
+
+  All demo logins share `DEMO_PASSWORD`. Registering creates a new factory with an owner. There is no screen to invite other users yet.
 - **Production deployment:** See `infra/README.md` and `infra/.env.production.example`. When `APP_ENV=production`, the API refuses to start unless `JWT_SECRET` is a strong 32+ character secret and `CORS_ORIGINS` lists explicit `https://` origins.
 
 ## Status
@@ -150,6 +158,8 @@ certificate) to upload live. `history/` holds three earlier months that the seed
 - [x] Finals · Hash-chained audit ledger
 - [x] Finals · Carbon calculation and readiness rules
 - [x] Finals · Digital Product Passports (JSON-LD, GS1 Digital Link QR, public page)
+- [x] Finals · Separate views for factory staff, suppliers and buyers
+- [ ] Invite team members, suppliers and buyers
 - [ ] Scope 1 fuel, and Scope 3 beyond fibre
 - [x] Finals · Live test of AI extraction on the sample documents
 - [ ] Test AI extraction on real factory documents
