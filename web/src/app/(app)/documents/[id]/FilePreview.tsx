@@ -4,6 +4,8 @@ import { useEffect, useState } from "react";
 
 import { apiBlob, type DocumentOut } from "@/lib/api";
 
+import { PdfPages } from "./PdfPages";
+
 export function FilePreview({ doc }: { doc: DocumentOut }) {
   const [url, setUrl] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -29,13 +31,7 @@ export function FilePreview({ doc }: { doc: DocumentOut }) {
 
   return (
     <>
-      {doc.content_type === "application/pdf" && (
-        <iframe
-          src={`${url}#toolbar=0&navpanes=0&view=Fit`}
-          title={doc.original_filename}
-          className="h-[70vh] w-full rounded-xl border border-line lg:h-[760px]"
-        />
-      )}
+      {doc.content_type === "application/pdf" && <PdfPages url={url} title={doc.original_filename} />}
       {doc.content_type.startsWith("image/") && (
         // A private file held in memory, so next/image cannot optimise it
         // eslint-disable-next-line @next/next/no-img-element
