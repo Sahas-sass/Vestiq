@@ -10,8 +10,7 @@ from sqlalchemy.exc import IntegrityError
 from app.api.deps import (
     CurrentTenant,
     DbSession,
-    RequireDocumentUploader,
-    RequireDocumentViewer,
+    RequireDocumentAccess,
     RequireFactoryStaff,
 )
 from app.core.config import settings
@@ -52,7 +51,7 @@ def _enqueue_processing(document_id: uuid.UUID, background: BackgroundTasks) -> 
 @router.post("", response_model=DocumentOut, status_code=status.HTTP_201_CREATED)
 def upload_document(
     db: DbSession,
-    user: RequireDocumentUploader,
+    user: RequireDocumentAccess,
     tenant: CurrentTenant,
     background: BackgroundTasks,
     file: Annotated[UploadFile, File()],
@@ -83,9 +82,11 @@ def upload_document(
     )
     if existing is not None:
         resolve_path(stored.storage_path).unlink(missing_ok=True)
+        # A supplier must not learn the names of files that someone else uploaded
+        hidden = user.role == UserRole.SUPPLIER and existing.uploaded_by != user.id
+        name = "" if hidden else f" as '{existing.original_filename}'"
         raise HTTPException(
-            status.HTTP_409_CONFLICT,
-            f"This file was already uploaded as '{existing.original_filename}'.",
+            status.HTTP_409_CONFLICT, f"This file was already uploaded{name}."
         )
 
     doc = Document(
@@ -108,7 +109,7 @@ def upload_document(
 @router.get("", response_model=list[DocumentOut])
 def list_documents(
     db: DbSession,
-    user: RequireDocumentViewer,
+    user: RequireDocumentAccess,
     tenant: CurrentTenant,
 ) -> list[Document]:
     stmt = select(Document).where(Document.tenant_id == tenant.id)
@@ -152,14 +153,14 @@ def _detail(doc: Document) -> DocumentDetailOut:
 
 @router.get("/{document_id}", response_model=DocumentDetailOut)
 def get_document(
-    document_id: uuid.UUID, db: DbSession, user: RequireDocumentViewer, tenant: CurrentTenant
+    document_id: uuid.UUID, db: DbSession, user: RequireDocumentAccess, tenant: CurrentTenant
 ) -> DocumentDetailOut:
     return _detail(_get_document(db, document_id, user, tenant))
 
 
 @router.get("/{document_id}/file")
 def get_document_file(
-    document_id: uuid.UUID, db: DbSession, user: RequireDocumentViewer, tenant: CurrentTenant
+    document_id: uuid.UUID, db: DbSession, user: RequireDocumentAccess, tenant: CurrentTenant
 ) -> FileResponse:
     doc = _get_document(db, document_id, user, tenant)
     path = resolve_path(doc.storage_path)

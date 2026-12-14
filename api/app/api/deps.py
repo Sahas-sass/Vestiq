@@ -63,19 +63,9 @@ RequireOwner = Annotated[User, Depends(require_roles(UserRole.OWNER))]
 RequireFactoryStaff = Annotated[
     User, Depends(require_roles(UserRole.OWNER, UserRole.MANAGER))
 ]
-RequireDocumentUploader = Annotated[
+# Buyers are left out: invoices show the factory's suppliers and prices
+RequireDocumentAccess = Annotated[
     User, Depends(require_roles(UserRole.OWNER, UserRole.MANAGER, UserRole.SUPPLIER))
-]
-RequireDocumentViewer = Annotated[
-    User,
-    Depends(
-        require_roles(
-            UserRole.OWNER,
-            UserRole.MANAGER,
-            UserRole.SUPPLIER,
-            UserRole.BUYER_VIEWER,
-        )
-    ),
 ]
 # Factory-wide figures: everyone in the tenant except suppliers, who only see their own uploads
 RequireTenantViewer = Annotated[
