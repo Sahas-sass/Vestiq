@@ -28,7 +28,9 @@ CERT_NO = "SPECIMEN-GRS-2026-0417"
 
 BODY = ParagraphStyle("body", fontName="Helvetica", fontSize=9, leading=12.5)
 RIGHT = ParagraphStyle("right", parent=BODY, alignment=TA_RIGHT)
-SMALL = ParagraphStyle("small", parent=BODY, fontSize=7.5, leading=10, textColor=colors.HexColor("#555555"))
+SMALL = ParagraphStyle(
+    "small", parent=BODY, fontSize=7.5, leading=10, textColor=colors.HexColor("#555555")
+)
 CENTER = ParagraphStyle("center", parent=BODY, alignment=TA_CENTER, fontSize=10, leading=14)
 
 
