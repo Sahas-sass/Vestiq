@@ -73,6 +73,24 @@ npm run dev
 Check it works: `GET http://localhost:8000/api/v1/health` should return
 `{"status":"ok", "checks":{"database":"ok","redis":"ok"}}`. Open http://localhost:3000, register a new factory account, or sign in with the seeded demo account (`manager@demo.vestiq.lk` / `demo1234`) to see all services green.
 
+### Run without Docker
+
+No Postgres, Redis or Celery needed. Data goes to a SQLite file in `api/storage/local/` and
+documents are processed inside the API process. Use this for a quick start or as the demo backup.
+
+```bash
+cd api                          # with the venv active and requirements-dev.txt installed
+python -m app.local             # http://localhost:8000/docs, demo login already seeded
+python -m app.local --reset     # same, but wipes the local data first
+```
+
+Tables are created from the models, so after changing a model run it once with `--reset`.
+
+### Demo documents
+
+`samples/documents/` holds three fictional PDFs (electricity bill, recycled fabric invoice, GRS
+certificate). Regenerate them with `python ../scripts/generate_sample_documents.py`.
+
 ### Useful commands (inside `api/`)
 
 | Task | Command |
@@ -96,3 +114,4 @@ Check it works: `GET http://localhost:8000/api/v1/health` should return
 - [x] Phase 0 · Step 3 — Next.js frontend skeleton
 - [x] Phase 0 · Step 4 — Document upload (SHA-256, dedupe, Celery processing stub)
 - [x] Phase 0 · Step 5 — Auth (JWT), tenant scoping, RBAC & production config
+- [x] Finals · Block 1 — Sample documents, no-Docker mode, dev warning fix
