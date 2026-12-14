@@ -29,7 +29,7 @@ rules:
   - id: recycled_claim_certified
     check: recycled_claims_certified
     params: { standards: [GRS, Global Recycled Standard, RCS, Recycled Claim Standard] }
-    title: Recycled fabric is certified
+    title: Certificate for recycled fabric
     reference: Global Recycled Standard (GRS)
     severity: critical
     weight: 25
@@ -38,7 +38,7 @@ rules:
 
   - id: fibre_composition
     check: fibre_composition_complete
-    title: Fibre composition adds up to 100%
+    title: Complete fibre composition
     reference: Regulation (EU) No 1007/2011
     severity: high
     weight: 10
@@ -47,7 +47,7 @@ rules:
 
   - id: country_of_origin
     check: country_of_origin_stated
-    title: Country of origin stated
+    title: Country of origin
     reference: ESPR, Regulation (EU) 2024/1781
     severity: medium
     weight: 10
@@ -56,7 +56,7 @@ rules:
 
   - id: audit_trail
     check: audit_trail_intact
-    title: Audit trail intact
+    title: Intact audit trail
     reference: Vestiq audit ledger
     severity: critical
     weight: 15
@@ -75,7 +75,7 @@ rules:
 
   - id: wastewater_report
     check: wastewater_report_on_file
-    title: Wastewater report on file
+    title: Wastewater report
     reference: Supports ZDHC wastewater guidelines
     severity: low
     weight: 5

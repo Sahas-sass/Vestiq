@@ -56,7 +56,7 @@ def test_gap_blocks_passport(auth_client, inline):
     upload_and_verify(auth_client, BILL)
     invoice = upload_and_verify(auth_client, INVOICE)
     res = _create(auth_client, invoice)
-    assert res.status_code == 422 and "Recycled fabric is certified" in res.json()["detail"]
+    assert res.status_code == 422 and "Certificate for recycled fabric" in res.json()["detail"]
 
 
 def test_public_passport_needs_no_login_and_hides_private_data(auth_client, invoice_id):
