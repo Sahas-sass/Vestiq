@@ -1,9 +1,15 @@
 import uuid
-from datetime import datetime
+from datetime import UTC, datetime
+from typing import Annotated
 
-from pydantic import BaseModel, ConfigDict
+from pydantic import AfterValidator, BaseModel, ConfigDict
 
 from app.models.enums import DocumentStatus, DocumentType
+
+# SQLite returns naive datetimes; label them UTC so browsers show the right local time
+UtcDatetime = Annotated[
+    datetime, AfterValidator(lambda v: v if v.tzinfo else v.replace(tzinfo=UTC))
+]
 
 
 class DocumentOut(BaseModel):
@@ -17,4 +23,4 @@ class DocumentOut(BaseModel):
     doc_type: DocumentType
     status: DocumentStatus
     error_message: str | None
-    created_at: datetime
+    created_at: UtcDatetime

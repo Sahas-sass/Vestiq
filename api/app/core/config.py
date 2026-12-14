@@ -22,6 +22,8 @@ class Settings(BaseSettings):
 
     database_url: str = "postgresql+psycopg://vestiq:vestiq@localhost:5433/vestiq"
     redis_url: str = "redis://localhost:6379/0"
+    # Run background tasks inside the API process instead of Celery + Redis (see app/local.py)
+    tasks_inline: bool = False
 
     jwt_secret: str = "change-me"
     jwt_algorithm: str = "HS256"

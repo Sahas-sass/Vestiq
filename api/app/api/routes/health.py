@@ -27,6 +27,8 @@ def _check_redis() -> str:
 
 @router.get("/health")
 def health() -> dict:
-    checks = {"database": _check_db(), "redis": _check_redis()}
+    checks = {"database": _check_db()}
+    if not settings.tasks_inline:  # Redis is not used in inline mode
+        checks["redis"] = _check_redis()
     status = "ok" if all(v == "ok" for v in checks.values()) else "degraded"
     return {"status": status, "service": settings.app_name, "checks": checks}

@@ -12,7 +12,7 @@ def ping() -> str:
     return "pong"
 
 
-@celery_app.task(name="vestiq.process_document")
+@celery_app.task(name="vestiq.process_document", ignore_result=True)
 def process_document(document_id: str) -> str:
     """Process an uploaded document.
 

@@ -2,7 +2,7 @@ import logging
 import uuid
 from typing import Annotated
 
-from fastapi import APIRouter, File, Form, HTTPException, UploadFile, status
+from fastapi import APIRouter, BackgroundTasks, File, Form, HTTPException, UploadFile, status
 from sqlalchemy import select
 
 from app.api.deps import (
@@ -33,11 +33,23 @@ ALLOWED_CONTENT_TYPES = {
 }
 
 
+def _enqueue_processing(document_id: uuid.UUID, background: BackgroundTasks) -> None:
+    """Send to the Celery worker, or run in this process after the response is sent."""
+    if not settings.tasks_inline:
+        try:
+            process_document.delay(str(document_id))
+            return
+        except Exception:
+            logger.warning("Broker unavailable; processing document %s inline", document_id)
+    background.add_task(process_document, str(document_id))
+
+
 @router.post("", response_model=DocumentOut, status_code=status.HTTP_201_CREATED)
 def upload_document(
     db: DbSession,
     user: RequireDocumentUploader,
     tenant: CurrentTenant,
+    background: BackgroundTasks,
     file: Annotated[UploadFile, File()],
     doc_type: Annotated[DocumentType, Form()] = DocumentType.OTHER,
 ) -> Document:
@@ -84,12 +96,7 @@ def upload_document(
     db.add(doc)
     db.commit()
 
-    try:
-        process_document.delay(str(doc.id))
-    except Exception:
-        # Upload is safe in the DB; it can be re-queued once the broker is back.
-        logger.exception("Could not enqueue processing for document %s", doc.id)
-
+    _enqueue_processing(doc.id, background)
     return doc
 
 
