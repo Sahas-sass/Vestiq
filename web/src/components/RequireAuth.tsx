@@ -14,7 +14,7 @@ export function RequireAuth({ children }: { children: React.ReactNode }) {
   }, [status, router]);
 
   if (status !== "authenticated") {
-    return <p className="text-stone-500">Loading…</p>;
+    return <p className="text-muted">Loading…</p>;
   }
   return <>{children}</>;
 }

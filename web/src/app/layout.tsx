@@ -2,7 +2,6 @@ import type { Metadata } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
 
 import { AuthProvider } from "@/components/AuthProvider";
-import { NavBar } from "@/components/NavBar";
 
 import "./globals.css";
 
@@ -24,11 +23,8 @@ export const metadata: Metadata = {
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html lang="en" className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}>
-      <body className="flex min-h-full flex-col bg-stone-50 text-stone-900">
-        <AuthProvider>
-          <NavBar />
-          <main className="mx-auto w-full max-w-5xl flex-1 px-6 py-10">{children}</main>
-        </AuthProvider>
+      <body className="flex min-h-full flex-col bg-white text-ink">
+        <AuthProvider>{children}</AuthProvider>
       </body>
     </html>
   );

@@ -49,12 +49,6 @@ export async function apiFetch<T>(path: string, init: RequestInit = {}): Promise
   return res.status === 204 ? (undefined as T) : res.json();
 }
 
-export type HealthResponse = {
-  status: "ok" | "degraded";
-  service: string;
-  checks: Record<string, "ok" | "unavailable">;
-};
-
 export const DOCUMENT_TYPES = [
   { value: "utility_bill", label: "Utility bill (electricity / water)" },
   { value: "fuel_receipt", label: "Fuel receipt" },
@@ -66,6 +60,10 @@ export const DOCUMENT_TYPES = [
 ] as const;
 
 export type DocumentType = (typeof DOCUMENT_TYPES)[number]["value"];
+export const TYPE_LABEL = Object.fromEntries(
+  DOCUMENT_TYPES.map((t) => [t.value, t.label]),
+) as Record<DocumentType, string>;
+
 export type DocumentStatus = "uploaded" | "processing" | "needs_review" | "verified" | "failed";
 
 export type DocumentOut = {

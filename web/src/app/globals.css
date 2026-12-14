@@ -4,3 +4,34 @@
   --font-sans: var(--font-geist-sans);
   --font-mono: var(--font-geist-mono);
 }
+
+@theme {
+  --color-forest: #214336;
+  --color-forest-light: #2d5143;
+  --color-volt: #b9fb14;
+  --color-ink: #06170f;
+  --color-muted: #5c6862;
+  --color-mist: #f4f5f4;
+  --color-line: #e3e7e4;
+  /* Chart series: checked for colour-blind separation on white */
+  --color-scope2: #1f7a54;
+  --color-scope3: #8fc41a;
+
+  --animate-ticker: ticker 36s linear infinite;
+  --animate-seal: spin 24s linear infinite;
+
+  @keyframes ticker {
+    to {
+      transform: translateX(-50%);
+    }
+  }
+}
+
+:focus-visible {
+  outline: 2px solid var(--color-scope2);
+  outline-offset: 2px;
+}
+
+button:not(:disabled) {
+  cursor: pointer;
+}
