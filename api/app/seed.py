@@ -67,10 +67,15 @@ def seed_history(db: Session, user: User) -> int:
 
 
 def main() -> None:
-    settings.llm_api_key = ""  # the history is always read offline: same result, no cost
-    with SessionLocal() as db:
-        user = seed_login(db)
-        count = seed_history(db, user)
+    # The history is always read offline: same result, no cost. Put the key back afterwards,
+    # because app.local serves the API from this same process.
+    key, settings.llm_api_key = settings.llm_api_key, ""
+    try:
+        with SessionLocal() as db:
+            user = seed_login(db)
+            count = seed_history(db, user)
+    finally:
+        settings.llm_api_key = key
     print(f"Demo login: {DEMO_EMAIL} / {settings.demo_password} ({count} documents added)")
 
 

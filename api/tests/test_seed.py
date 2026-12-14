@@ -8,8 +8,10 @@ def test_seed_builds_verified_history_once(client, db_session, monkeypatch):
     maker = sessionmaker(bind=db_session.get_bind(), autoflush=False, expire_on_commit=False)
     monkeypatch.setattr(seed, "SessionLocal", maker)
     monkeypatch.setattr(tasks, "SessionLocal", maker)
+    monkeypatch.setattr(seed.settings, "llm_api_key", "test-key")
     seed.main()
     seed.main()  # running it again must not add anything
+    assert seed.settings.llm_api_key == "test-key"  # the running app still needs it
 
     login = {"username": seed.DEMO_EMAIL, "password": seed.settings.demo_password}
     token = client.post("/api/v1/auth/login", data=login).json()["access_token"]
