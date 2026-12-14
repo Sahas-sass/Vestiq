@@ -38,7 +38,7 @@ class Settings(BaseSettings):
 
     # Google Gemini key. Without it, only PDFs with a text layer are read automatically.
     llm_api_key: str = ""
-    llm_model: str = "gemini-3.8-flash"
+    llm_model: str = "gemini-3.5-flash-lite"
 
     @property
     def cors_origin_list(self) -> list[str]:

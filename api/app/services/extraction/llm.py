@@ -11,7 +11,7 @@ from app.services.extraction.fields import FieldSpec
 
 API_URL = "https://generativelanguage.googleapis.com/v1beta/interactions"
 API_REVISION = "2026-05-20"
-TIMEOUT_SECONDS = 25
+TIMEOUT_SECONDS = 20
 IMAGE_TYPES = {"image/png", "image/jpeg", "image/webp"}
 SUPPORTED_TYPES = IMAGE_TYPES | {"application/pdf"}
 
@@ -64,6 +64,8 @@ def extract_with_llm(
             },
             {"type": "text", "text": _prompt(specs)},
         ],
+        # Copying printed values needs little reasoning, and a person is waiting
+        "generation_config": {"thinking_level": "low"},
         "response_format": {
             "type": "text",
             "mime_type": "application/json",
@@ -73,6 +75,8 @@ def extract_with_llm(
     headers = {"x-goog-api-key": settings.llm_api_key, "Api-Revision": API_REVISION}
     try:
         res = httpx.post(API_URL, json=body, headers=headers, timeout=TIMEOUT_SECONDS)
+        if res.status_code == 503:  # busy; it answers fast and often works on the next try
+            res = httpx.post(API_URL, json=body, headers=headers, timeout=TIMEOUT_SECONDS)
         res.raise_for_status()
         data = json.loads(res.json()["steps"][-1]["content"][0]["text"])
         return {

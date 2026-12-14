@@ -123,3 +123,13 @@ def test_llm_failure_falls_back_to_offline(monkeypatch, failure):
 def test_bad_numbers_rejected(raw):
     with pytest.raises(ValueError):
         parse_value(FieldSpec("kwh", "Electricity", "number", "kWh"), raw)
+
+
+def test_llm_retries_once_when_busy(monkeypatch):
+    monkeypatch.setattr(settings, "llm_api_key", "test-key")
+    answer = {"electricity_kwh": {"value": "48250", "confidence": 0.9}}
+    replies = [_fake_response({}, 503), _fake_response(answer)]
+    monkeypatch.setattr(llm.httpx, "post", lambda *args, **kwargs: replies.pop(0))
+    result = extract(BILL, "application/pdf", DocumentType.UTILITY_BILL)
+    assert result.method == "ai"
+    assert replies == []
