@@ -22,7 +22,7 @@ venv/
 
 # Uploads & local data
 uploads/
-storage/
+/api/storage/
 *.sqlite3
 
 # Private docs (proposal kept local, not in repo)
