@@ -4,12 +4,6 @@ export function Card({ children, className = "" }: { children: React.ReactNode; 
   return <section className={`rounded-2xl border border-line bg-white p-5 sm:p-6 ${className}`}>{children}</section>;
 }
 
-export function SampleTag() {
-  return (
-    <span className="shrink-0 rounded-full bg-mist px-2.5 py-1 text-xs font-medium text-muted">Sample data</span>
-  );
-}
-
 export const STATUS: Record<DocumentStatus, { label: string; dot: string }> = {
   uploaded: { label: "Waiting", dot: "bg-stone-400" },
   processing: { label: "Processing", dot: "bg-stone-400" },

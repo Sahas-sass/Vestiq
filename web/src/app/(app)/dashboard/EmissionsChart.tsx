@@ -1,26 +1,36 @@
-import { SampleTag } from "@/components/ui";
-import type { MonthlyEmissions } from "@/lib/sample";
+import type { EmissionsOut } from "@/lib/api";
 
-const TICK = 20;
+const TICK = 10;
 
-export function EmissionsChart({ data }: { data: MonthlyEmissions[] }) {
+/** "2026-11-01" -> "Nov" */
+export function monthName(month: string): string {
+  return new Date(`${month}T00:00:00`).toLocaleString("en", { month: "short" });
+}
+
+export function EmissionsChart({ months, factors }: EmissionsOut) {
+  const data = months.map((m) => ({ ...m, month: monthName(m.month) }));
+  if (data.length === 0) {
+    return (
+      <>
+        <h2 className="text-lg font-semibold">Monthly emissions</h2>
+        <p className="mt-4 text-muted">Verify an electricity bill or a fabric invoice to see your first figures.</p>
+      </>
+    );
+  }
   const peak = Math.max(...data.map((d) => d.scope2 + d.scope3));
   const max = Math.ceil((peak * 1.1) / TICK) * TICK; // leave room for the total above each bar
   const ticks = Array.from({ length: max / TICK + 1 }, (_, i) => i * TICK);
 
   return (
     <figure>
-      <figcaption className="flex items-start justify-between gap-4">
-        <div>
-          <h2 className="text-lg font-semibold">Monthly emissions</h2>
-          <p className="text-sm text-muted">Tonnes CO₂e</p>
-        </div>
-        <SampleTag />
+      <figcaption>
+        <h2 className="text-lg font-semibold">Monthly emissions</h2>
+        <p className="text-sm text-muted">Tonnes CO₂e</p>
       </figcaption>
 
       <div className="mt-4 flex gap-5 text-sm text-muted" aria-hidden>
         <Key swatch="bg-scope2" label="Scope 2, electricity" />
-        <Key swatch="bg-scope3" label="Scope 3, fabric" />
+        <Key swatch="bg-scope3" label="Scope 3, fabric fibre" />
       </div>
 
       <div className="relative mt-6 ml-8 h-52 lg:h-64" aria-hidden>
@@ -53,7 +63,7 @@ export function EmissionsChart({ data }: { data: MonthlyEmissions[] }) {
       </div>
 
       <table className="sr-only">
-        <caption>Monthly emissions in tonnes CO₂e (sample data)</caption>
+        <caption>Monthly emissions in tonnes CO₂e</caption>
         <thead>
           <tr>
             <th>Month</th>
@@ -71,6 +81,23 @@ export function EmissionsChart({ data }: { data: MonthlyEmissions[] }) {
           ))}
         </tbody>
       </table>
+
+      <details className="mt-6 border-t border-line pt-4 text-sm">
+        <summary className="cursor-pointer font-medium">Where these numbers come from</summary>
+        <p className="mt-3 text-muted">{factors.notes}</p>
+        <ul className="mt-3 space-y-3">
+          {factors.factors.map((f) => (
+            <li key={f.id}>
+              <p className="font-medium">
+                {f.label}: {f.kg_co2e_per_unit} kg CO₂e per {f.unit}
+              </p>
+              <a href={f.url} target="_blank" rel="noreferrer" className="text-muted underline underline-offset-4">
+                {f.source}
+              </a>
+            </li>
+          ))}
+        </ul>
+      </details>
     </figure>
   );
 }

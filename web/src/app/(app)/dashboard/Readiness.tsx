@@ -1,19 +1,15 @@
-import { SampleTag } from "@/components/ui";
-import type { ReadinessCheck } from "@/lib/sample";
+import { CheckIcon } from "@/components/icons";
+import type { ReadinessOut } from "@/lib/api";
 
-export function Readiness({ score, checks }: { score: number; checks: ReadinessCheck[] }) {
-  const gaps = checks.filter((c) => !c.passed).length;
+export function Readiness({ score, checks }: ReadinessOut) {
+  const gaps = checks.filter((c) => !c.passed);
+  const passed = checks.filter((c) => c.passed);
   return (
     <>
-      <div className="flex items-start justify-between gap-4">
-        <div>
-          <h2 className="text-lg font-semibold">Buyer readiness</h2>
-          <p className="text-sm text-muted">
-            {gaps === 0 ? "No gaps left" : `${gaps} ${gaps === 1 ? "gap" : "gaps"} to close`}
-          </p>
-        </div>
-        <SampleTag />
-      </div>
+      <h2 className="text-lg font-semibold">Buyer readiness</h2>
+      <p className="text-sm text-muted">
+        {gaps.length === 0 ? "No gaps left" : `${gaps.length} ${gaps.length === 1 ? "gap" : "gaps"} to close`}
+      </p>
 
       <div className="relative mx-auto mt-4 w-48">
         <svg viewBox="0 0 160 90" className="block w-full" aria-hidden>
@@ -32,33 +28,28 @@ export function Readiness({ score, checks }: { score: number; checks: ReadinessC
         <p className="absolute inset-x-0 bottom-0 text-center text-4xl font-semibold tracking-tight">{score}%</p>
       </div>
 
-      <ul className="mt-6 space-y-3 text-sm">
-        {checks.map((check) => (
-          <li key={check.title} className="flex gap-3">
-            <CheckIcon passed={check.passed} />
-            <div>
-              <p className="font-medium">{check.title}</p>
-              <p className="text-muted">{check.detail}</p>
-            </div>
+      {gaps.length > 0 && (
+        <ul className="mt-6 space-y-4 text-sm">
+          {gaps.map((check) => (
+            <li key={check.id} className="flex gap-3">
+              <CheckIcon passed={false} minor={check.severity === "low" || check.severity === "medium"} />
+              <div>
+                <p className="font-medium">{check.title}</p>
+                <p className="text-muted">{check.detail}</p>
+                <p className="mt-1">{check.fix}</p>
+              </div>
+            </li>
+          ))}
+        </ul>
+      )}
+      <ul className="mt-5 space-y-2 border-t border-line pt-5 text-sm">
+        {passed.map((check) => (
+          <li key={check.id} className="flex gap-3" title={`${check.detail} (${check.reference})`}>
+            <CheckIcon passed />
+            {check.title}
           </li>
         ))}
       </ul>
     </>
-  );
-}
-
-function CheckIcon({ passed }: { passed: boolean }) {
-  return (
-    <svg viewBox="0 0 20 20" className="mt-0.5 size-5 shrink-0" role="img" aria-label={passed ? "Passed" : "Gap"}>
-      <circle cx="10" cy="10" r="10" className={passed ? "fill-scope2" : "fill-red-600"} />
-      <path
-        d={passed ? "m6 10 3 3 5-6" : "M10 5v6M10 14.500v.010"}
-        fill="none"
-        stroke="#fff"
-        strokeWidth="2"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-      />
-    </svg>
   );
 }
