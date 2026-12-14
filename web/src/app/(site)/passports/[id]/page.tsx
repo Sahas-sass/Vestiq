@@ -9,7 +9,7 @@ export const metadata: Metadata = { title: "Digital Product Passport · Vestiq" 
 
 export default function PassportPage() {
   return (
-    <div className="flex-1 bg-mist print:bg-white">
+    <div className="flex-1 bg-mist [print-color-adjust:exact] print:bg-white">
       <header className="border-b border-line bg-white">
         <div className="mx-auto flex max-w-3xl items-center justify-between px-4 py-3 sm:px-6">
           <Logo />
