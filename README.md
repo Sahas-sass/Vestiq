@@ -151,5 +151,6 @@ certificate) to upload live. `history/` holds three earlier months that the seed
 - [x] Finals · Carbon calculation and readiness rules
 - [x] Finals · Digital Product Passports (JSON-LD, GS1 Digital Link QR, public page)
 - [ ] Scope 1 fuel, and Scope 3 beyond fibre
-- [ ] Live test of AI extraction with a real key and real factory documents
+- [x] Finals · Live test of AI extraction on the sample documents
+- [ ] Test AI extraction on real factory documents
 - [ ] Hosted deployment
