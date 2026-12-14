@@ -1,0 +1,56 @@
+{
+  "version": "2026.1",
+  "notes": "Fabric factors cover fibre production only. Spinning, knitting, dyeing and transport are not included yet.",
+  "factors": [
+    {
+      "id": "lk_grid_electricity",
+      "label": "Grid electricity, Sri Lanka (average)",
+      "scope": 2,
+      "unit": "kWh",
+      "kg_co2e_per_unit": "0.4242",
+      "source": "Sri Lanka Sustainable Energy Authority, Energy Balance 2023, average emission factor for 2023",
+      "url": "https://energy.gov.lk/images/energy-balance/energy-balance-2023.pdf",
+      "note": "CO2 only. The report names the average factor as the one for electricity users' carbon footprints."
+    },
+    {
+      "id": "cotton",
+      "label": "Virgin cotton fibre",
+      "scope": 3,
+      "unit": "kg",
+      "kg_co2e_per_unit": "1.958",
+      "source": "Wendin (Miljögiraff for H&M, 2016), conventional cotton reference value",
+      "url": "https://esu-services.ch/fileadmin/download/publicLCI/wendin-2016-LCA%20on%20Rec%20Cotton%20Miljogiraff%2075%20report%20for%20HM.pdf",
+      "note": "Excludes carbon stored in the fibre and crop rotation credit."
+    },
+    {
+      "id": "recycled_cotton",
+      "label": "Recycled cotton fibre",
+      "scope": 3,
+      "unit": "kg",
+      "kg_co2e_per_unit": "0.381",
+      "source": "Wendin (Miljögiraff for H&M, 2016), mechanically recycled cotton, table 10",
+      "url": "https://esu-services.ch/fileadmin/download/publicLCI/wendin-2016-LCA%20on%20Rec%20Cotton%20Miljogiraff%2075%20report%20for%20HM.pdf",
+      "note": "Same study as virgin cotton, so the two are comparable."
+    },
+    {
+      "id": "polyester",
+      "label": "Virgin polyester",
+      "scope": 3,
+      "unit": "kg",
+      "kg_co2e_per_unit": "3.12",
+      "source": "Carbonfact, Polyester carbon footprint (latest ecoinvent value for fossil-based PET)",
+      "url": "https://www.carbonfact.com/blog/knowledge/polyester-carbon-footprint",
+      "note": "Global average."
+    },
+    {
+      "id": "recycled_polyester",
+      "label": "Recycled polyester, mechanical",
+      "scope": 3,
+      "unit": "kg",
+      "kg_co2e_per_unit": "1.56",
+      "source": "Carbonfact, Polyester carbon footprint (range 0.68 to 1.56)",
+      "url": "https://www.carbonfact.com/blog/knowledge/polyester-carbon-footprint",
+      "note": "We use the top of the published range so savings are not overstated."
+    }
+  ]
+}

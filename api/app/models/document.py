@@ -1,12 +1,16 @@
 import uuid
 from datetime import datetime
 from decimal import Decimal
+from typing import TYPE_CHECKING
 
 from sqlalchemy import Boolean, DateTime, Enum, Float, ForeignKey, Integer, Numeric, String, Text
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.db.base import Base, Timestamps, UUIDPk
 from app.models.enums import DocumentStatus, DocumentType
+
+if TYPE_CHECKING:
+    from app.models.emission import EmissionRecord
 
 
 class Document(UUIDPk, Timestamps, Base):
@@ -42,6 +46,9 @@ class Document(UUIDPk, Timestamps, Base):
     verified_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
 
     fields: Mapped[list["ExtractedField"]] = relationship(
+        back_populates="document", cascade="all, delete-orphan"
+    )
+    emissions: Mapped[list["EmissionRecord"]] = relationship(
         back_populates="document", cascade="all, delete-orphan"
     )
 

@@ -7,6 +7,7 @@ from sqlalchemy.orm import Session
 
 from app.models import Document, ExtractedField, User
 from app.models.enums import DocumentStatus, DocumentType
+from app.services.carbon.calculator import CarbonError, build_records
 from app.services.extraction.fields import parse_value, specs_for
 from app.services.ledger.chain import DOCUMENT_VERIFIED, append_entry, document_snapshot
 
@@ -66,6 +67,10 @@ def verify_document(db: Session, doc: Document, user: User, edits: dict[str, str
         field.verified_by = user.id
 
     _check_values(db, doc)
+    try:
+        doc.emissions = build_records(doc)
+    except CarbonError as exc:
+        raise ReviewError(str(exc)) from None
 
     doc.status = DocumentStatus.VERIFIED
     doc.error_message = None

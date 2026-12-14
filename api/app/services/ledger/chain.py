@@ -74,6 +74,7 @@ def document_snapshot(doc: Document) -> dict:
         "sha256": doc.sha256,
         "doc_type": doc.doc_type.value,
         "fields": {f.field_name: f.value_text for f in doc.fields},
+        "co2e_kg": {e.factor_id: f"{e.co2e_kg:.4f}" for e in doc.emissions},
     }
 
 
