@@ -71,7 +71,7 @@ npm run dev
 ```
 
 Check it works: `GET http://localhost:8000/api/v1/health` should return
-`{"status":"ok", "checks":{"database":"ok","redis":"ok"}}`. Open http://localhost:3000, register a new factory account, or sign in with the seeded demo account (`manager@demo.vestiq.lk` / `demo1234`) to see all services green.
+`{"status":"ok", "checks":{"database":"ok","redis":"ok"}}`. Open http://localhost:3000 for the landing page, then register a factory or log in with the seeded demo account (`manager@demo.vestiq.lk` / `demo1234`) to reach `/dashboard`.
 
 ### Run without Docker
 
@@ -115,3 +115,4 @@ certificate). Regenerate them with `python ../scripts/generate_sample_documents.
 - [x] Phase 0 · Step 4 — Document upload (SHA-256, dedupe, Celery processing stub)
 - [x] Phase 0 · Step 5 — Auth (JWT), tenant scoping, RBAC & production config
 - [x] Finals · Block 1 — Sample documents, no-Docker mode, dev warning fix
+- [x] Finals · Landing page, dashboard and documents UI (carbon and readiness figures come from `web/src/lib/sample.ts` until their APIs exist)
