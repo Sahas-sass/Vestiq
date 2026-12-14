@@ -1,15 +1,10 @@
 import uuid
-from datetime import UTC, datetime
-from typing import Annotated
+from typing import Literal
 
-from pydantic import AfterValidator, BaseModel, ConfigDict
+from pydantic import BaseModel, ConfigDict, Field
 
 from app.models.enums import DocumentStatus, DocumentType
-
-# SQLite returns naive datetimes; label them UTC so browsers show the right local time
-UtcDatetime = Annotated[
-    datetime, AfterValidator(lambda v: v if v.tzinfo else v.replace(tzinfo=UTC))
-]
+from app.schemas.common import UtcDatetime
 
 
 class DocumentOut(BaseModel):
@@ -23,4 +18,31 @@ class DocumentOut(BaseModel):
     doc_type: DocumentType
     status: DocumentStatus
     error_message: str | None
+    extraction_method: str | None
+    verified_at: UtcDatetime | None
     created_at: UtcDatetime
+
+
+class FieldOut(BaseModel):
+    name: str
+    label: str
+    kind: Literal["text", "number", "date"]
+    unit: str | None
+    required: bool
+    value: str | None
+    confidence: float
+    low_confidence: bool
+
+
+class DocumentDetailOut(DocumentOut):
+    fields: list[FieldOut]
+
+
+class VerifyIn(BaseModel):
+    """Confirmed values by field name. Fields left out keep the value that was read."""
+
+    fields: dict[str, str | None] = Field(default_factory=dict, max_length=50)
+
+
+class RetryIn(BaseModel):
+    doc_type: DocumentType | None = None

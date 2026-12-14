@@ -32,6 +32,7 @@ def db_session() -> Generator[Session, None, None]:
 def client(db_session, tmp_path, monkeypatch) -> Generator[TestClient, None, None]:
     monkeypatch.setattr(settings, "upload_dir", str(tmp_path / "uploads"))
     monkeypatch.setattr(settings, "jwt_secret", "test-secret-" + "x" * 32)
+    monkeypatch.setattr(settings, "llm_api_key", "")  # never call the real AI service
     app.dependency_overrides[get_db] = lambda: db_session
     try:
         yield TestClient(app)
@@ -47,6 +48,16 @@ def queued(monkeypatch) -> list[str]:
 
     monkeypatch.setattr(tasks.process_document, "delay", lambda doc_id: calls.append(doc_id))
     return calls
+
+
+@pytest.fixture
+def inline(db_session, monkeypatch) -> None:
+    """Process uploads right away, inside the request, against the test database."""
+    from app.workers import tasks
+
+    maker = sessionmaker(bind=db_session.get_bind(), autoflush=False, expire_on_commit=False)
+    monkeypatch.setattr(tasks, "SessionLocal", maker)
+    monkeypatch.setattr(settings, "tasks_inline", True)
 
 
 def register(client: TestClient, email: str = "owner@factory.lk", company: str = "Acme Garments"):

@@ -77,3 +77,8 @@ RequireDocumentViewer = Annotated[
         )
     ),
 ]
+# Factory-wide figures: everyone in the tenant except suppliers, who only see their own uploads
+RequireTenantViewer = Annotated[
+    User,
+    Depends(require_roles(UserRole.OWNER, UserRole.MANAGER, UserRole.BUYER_VIEWER)),
+]

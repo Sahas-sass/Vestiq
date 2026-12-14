@@ -3,18 +3,23 @@ import uuid
 from typing import Annotated
 
 from fastapi import APIRouter, BackgroundTasks, File, Form, HTTPException, UploadFile, status
+from fastapi.responses import FileResponse
 from sqlalchemy import select
+from sqlalchemy.exc import IntegrityError
 
 from app.api.deps import (
     CurrentTenant,
     DbSession,
     RequireDocumentUploader,
     RequireDocumentViewer,
+    RequireFactoryStaff,
 )
 from app.core.config import settings
-from app.models import Document
-from app.models.enums import DocumentType, UserRole
-from app.schemas.document import DocumentOut
+from app.models import Document, Tenant, User
+from app.models.enums import DocumentStatus, DocumentType, UserRole
+from app.schemas.document import DocumentDetailOut, DocumentOut, FieldOut, RetryIn, VerifyIn
+from app.services.extraction.fields import LOW_CONFIDENCE, specs_for
+from app.services.review import ReviewError, verify_document
 from app.services.storage import UploadTooLargeError, resolve_path, save_upload
 from app.workers.tasks import process_document
 
@@ -112,13 +117,7 @@ def list_documents(
     return list(db.scalars(stmt.order_by(Document.created_at.desc())))
 
 
-@router.get("/{document_id}", response_model=DocumentOut)
-def get_document(
-    document_id: uuid.UUID,
-    db: DbSession,
-    user: RequireDocumentViewer,
-    tenant: CurrentTenant,
-) -> Document:
+def _get_document(db: DbSession, document_id: uuid.UUID, user: User, tenant: Tenant) -> Document:
     doc = db.get(Document, document_id)
     if doc is None or doc.tenant_id != tenant.id:
         raise HTTPException(status.HTTP_404_NOT_FOUND, "Document not found.")
@@ -128,3 +127,88 @@ def get_document(
             "Insufficient permissions for this action.",
         )
     return doc
+
+
+def _detail(doc: Document) -> DocumentDetailOut:
+    stored = {f.field_name: f for f in doc.fields}
+    fields = []
+    for spec in specs_for(doc.doc_type):
+        field = stored.get(spec.name)
+        confidence = field.confidence if field else 0.0
+        fields.append(
+            FieldOut(
+                name=spec.name,
+                label=spec.label,
+                kind=spec.kind,
+                unit=spec.unit,
+                required=spec.required,
+                value=field.value_text if field else None,
+                confidence=confidence,
+                low_confidence=confidence < LOW_CONFIDENCE,
+            )
+        )
+    return DocumentDetailOut(**DocumentOut.model_validate(doc).model_dump(), fields=fields)
+
+
+@router.get("/{document_id}", response_model=DocumentDetailOut)
+def get_document(
+    document_id: uuid.UUID, db: DbSession, user: RequireDocumentViewer, tenant: CurrentTenant
+) -> DocumentDetailOut:
+    return _detail(_get_document(db, document_id, user, tenant))
+
+
+@router.get("/{document_id}/file")
+def get_document_file(
+    document_id: uuid.UUID, db: DbSession, user: RequireDocumentViewer, tenant: CurrentTenant
+) -> FileResponse:
+    doc = _get_document(db, document_id, user, tenant)
+    path = resolve_path(doc.storage_path)
+    if not path.is_file():
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "The original file is missing.")
+    return FileResponse(path, media_type=doc.content_type, filename=doc.original_filename)
+
+
+@router.post("/{document_id}/verify", response_model=DocumentDetailOut)
+def verify(
+    document_id: uuid.UUID,
+    body: VerifyIn,
+    db: DbSession,
+    user: RequireFactoryStaff,
+    tenant: CurrentTenant,
+) -> DocumentDetailOut:
+    """Confirm the values of a document. This locks it and adds it to the audit ledger."""
+    doc = _get_document(db, document_id, user, tenant)
+    try:
+        verify_document(db, doc, user, body.fields)
+        db.commit()
+    except ReviewError as exc:
+        db.rollback()
+        raise HTTPException(status.HTTP_422_UNPROCESSABLE_ENTITY, str(exc)) from None
+    except IntegrityError:
+        db.rollback()
+        raise HTTPException(
+            status.HTTP_409_CONFLICT, "Someone else just saved a change. Please try again."
+        ) from None
+    return _detail(doc)
+
+
+@router.post("/{document_id}/retry", response_model=DocumentDetailOut)
+def retry(
+    document_id: uuid.UUID,
+    body: RetryIn,
+    background: BackgroundTasks,
+    db: DbSession,
+    user: RequireFactoryStaff,
+    tenant: CurrentTenant,
+) -> DocumentDetailOut:
+    """Read a document again, optionally as a different type."""
+    doc = _get_document(db, document_id, user, tenant)
+    if doc.status == DocumentStatus.VERIFIED:
+        raise HTTPException(status.HTTP_409_CONFLICT, "Verified documents cannot be changed.")
+    if body.doc_type is not None:
+        doc.doc_type = body.doc_type
+    doc.status = DocumentStatus.UPLOADED
+    doc.error_message = None
+    db.commit()
+    _enqueue_processing(doc.id, background)
+    return _detail(doc)
