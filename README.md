@@ -13,14 +13,14 @@ vestiq/
 ├── web/                     # Next.js + React + Tailwind dashboard & public passport pages
 ├── api/                     # FastAPI backend
 │   ├── app/
-│   │   ├── api/routes/      # HTTP endpoints (auth, documents, emissions, gaps, passports)
+│   │   ├── api/routes/      # HTTP endpoints (auth, documents, emissions, readiness, ledger, passports)
 │   │   ├── core/            # config, security, settings
 │   │   ├── db/              # DB session, base
 │   │   ├── models/          # SQLAlchemy models
 │   │   ├── schemas/         # Pydantic request/response schemas
 │   │   ├── services/
 │   │   │   ├── extraction/  # OCR / LLM document parsing
-│   │   │   ├── carbon/      # GHG Protocol Scope 1/2/3 calculator
+│   │   │   ├── carbon/      # Scope 2 and fibre Scope 3 calculator
 │   │   │   ├── compliance/  # gap engine + readiness score
 │   │   │   ├── passport/    # DPP JSON-LD + QR generation
 │   │   │   └── ledger/      # append-only hash-chain audit trail
@@ -56,7 +56,7 @@ python -m venv .venv
 .venv\Scripts\activate          # macOS/Linux: source .venv/bin/activate
 pip install -r requirements-dev.txt
 alembic upgrade head            # create tables
-python -m app.seed              # optional: create Demo Factory login
+python -m app.seed              # optional: Demo Factory login and history
 
 # 4. Run the API  ->  http://localhost:8000/docs
 uvicorn app.main:app --reload --port 8000
@@ -73,23 +73,53 @@ npm run dev
 Check it works: `GET http://localhost:8000/api/v1/health` should return
 `{"status":"ok", "checks":{"database":"ok","redis":"ok"}}`. Open http://localhost:3000 for the landing page, then register a factory or log in with the seeded demo account (`manager@demo.vestiq.lk` / `demo1234`) to reach `/dashboard`.
 
-### Run without Docker
+### Run the demo without Docker
 
 No Postgres, Redis or Celery needed. Data goes to a SQLite file in `api/storage/local/` and
-documents are processed inside the API process. Use this for a quick start or as the demo backup.
+documents are processed inside the API process. After the venv and requirements are installed:
 
-```bash
-cd api                          # with the venv active and requirements-dev.txt installed
-python -m app.local             # http://localhost:8000/docs, demo login already seeded
-python -m app.local --reset     # same, but wipes the local data first
+```powershell
+.\scripts\start_demo.ps1 -Reset   # fresh demo data, production build, http://localhost:3000
+.\scripts\start_demo.ps1          # same, keeping the existing data
 ```
 
-Tables are created from the models, so after changing a model run it once with `--reset`.
+Windows may block local scripts. If so, run
+`powershell -ExecutionPolicy Bypass -File scripts\start_demo.ps1 -Reset`.
+
+To let phones scan the QR code, run `ngrok http 3000` in a second terminal and open the app through
+the https address it prints. The web server forwards `/api/v1` to the API, so one address is enough.
+Create the passport and show its QR on that address. Change `DEMO_PASSWORD` in `.env` first, because
+the default is written in this file.
+
+For development, run the two parts yourself: `python -m app.local [--reset] [--reload]` in `api/`
+and `npm run dev` in `web/`. Tables are created from the models, so run `--reset` after changing one.
+
+### Demo flow
+
+1. Log in as `manager@demo.vestiq.lk`. Three months of verified history are already loaded.
+2. Upload `ceb_electricity_bill_2026-11.pdf`, check the values and confirm. Readiness goes from 75% to 95%.
+3. Upload `recycled_fabric_invoice_SLT-2026-1187.pdf` and confirm. Readiness drops to 70%: recycled
+   fabric without a certificate is a critical gap.
+4. Upload `grs_certificate_SPECIMEN-2026-0417.pdf` and confirm. Readiness returns to 95%.
+5. Create a passport for the recycled invoice (example GTIN `9521234543213`) and scan its QR code.
+
+### How documents are read
+
+With `LLM_API_KEY` set, PDFs and photos are sent to Google Gemini. Without it, or if the call fails,
+a built-in reader handles PDFs that use the same labels as the samples. Other PDFs and all photos
+then need their values typed in. A person confirms every document before it counts.
+
+### What the carbon figures cover
+
+Scope 2 is purchased electricity. Scope 3 is fibre production only (not spinning, knitting, dyeing
+or transport). Scope 1 is not calculated yet. Every factor and its source is in
+`data/emission_factors/factors.json`. The readiness rules in `rules/espr_dpp.yaml` are our own
+checklist: the EU has not published final textile passport requirements.
 
 ### Demo documents
 
 `samples/documents/` holds three fictional PDFs (electricity bill, recycled fabric invoice, GRS
-certificate). Regenerate them with `python ../scripts/generate_sample_documents.py`.
+certificate) to upload live. `history/` holds three earlier months that the seed loads. Regenerate them with `python ../scripts/generate_sample_documents.py`.
 
 ### Useful commands (inside `api/`)
 
@@ -97,7 +127,7 @@ certificate). Regenerate them with `python ../scripts/generate_sample_documents.
 |---|---|
 | Run tests | `pytest` |
 | Lint | `ruff check .` |
-| Seed demo login | `python -m app.seed` |
+| Seed demo login and history | `python -m app.seed` |
 | New migration | `alembic revision --autogenerate -m "message"` |
 | Apply migrations | `alembic upgrade head` |
 | Stop containers | `docker compose down` (from repo root) |
@@ -115,4 +145,11 @@ certificate). Regenerate them with `python ../scripts/generate_sample_documents.
 - [x] Phase 0 · Step 4 — Document upload (SHA-256, dedupe, Celery processing stub)
 - [x] Phase 0 · Step 5 — Auth (JWT), tenant scoping, RBAC & production config
 - [x] Finals · Block 1 — Sample documents, no-Docker mode, dev warning fix
-- [x] Finals · Landing page, dashboard and documents UI (carbon and readiness figures come from `web/src/lib/sample.ts` until their APIs exist)
+- [x] Finals · Landing page, dashboard, document review and passport pages
+- [x] Finals · Document extraction (Gemini, with an offline PDF reader as fallback)
+- [x] Finals · Hash-chained audit ledger
+- [x] Finals · Carbon calculation and readiness rules
+- [x] Finals · Digital Product Passports (JSON-LD, GS1 Digital Link QR, public page)
+- [ ] Scope 1 fuel, and Scope 3 beyond fibre
+- [ ] Live test of AI extraction with a real key and real factory documents
+- [ ] Hosted deployment

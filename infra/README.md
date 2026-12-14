@@ -17,4 +17,6 @@ When `APP_ENV=production`, the API validates security-critical settings at start
    ```env
    CORS_ORIGINS=https://app.vestiq.lk
    ```
-3. **`NEXT_PUBLIC_API_URL`** — Set on the Next.js build/runtime to the public HTTPS URL of the API (e.g. `https://api.vestiq.lk`).
+3. **`API_INTERNAL_URL`** — Set when building the web app. The web server forwards `/api/v1` to this address, so browsers need only the web address. Set `NEXT_PUBLIC_API_URL` instead only if browsers should call the API directly.
+4. **`PUBLIC_WEB_URL`** — The public HTTPS address printed inside passport QR codes.
+5. **Demo data** — Do not run `python -m app.seed` in production. It creates a login with a known password.
