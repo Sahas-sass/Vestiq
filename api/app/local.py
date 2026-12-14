@@ -1,10 +1,11 @@
 """Run the API without Docker: SQLite file, background tasks inside the API process.
 
-Usage (inside api/):  python -m app.local [--reset] [--port 8000]
+Usage (inside api/):  python -m app.local [--reset] [--reload] [--port 8000]
 """
 
 import argparse
 import os
+import secrets
 import shutil
 from pathlib import Path
 
@@ -19,12 +20,22 @@ def configure_environment() -> None:
         DATABASE_URL=f"sqlite:///{(LOCAL_DIR / 'vestiq.sqlite3').as_posix()}",
         UPLOAD_DIR=str(LOCAL_DIR / "uploads"),
         TASKS_INLINE="true",
+        JWT_SECRET=_local_secret(),
     )
+
+
+def _local_secret() -> str:
+    """A strong random signing key, so a shared demo link cannot be used to forge logins."""
+    path = LOCAL_DIR / "jwt_secret"
+    if not path.exists():
+        path.write_text(secrets.token_urlsafe(48), encoding="utf-8")
+    return path.read_text(encoding="utf-8")
 
 
 def main() -> None:
     parser = argparse.ArgumentParser(description="Run the Vestiq API without Docker.")
     parser.add_argument("--reset", action="store_true", help="delete local data first")
+    parser.add_argument("--reload", action="store_true", help="restart when code changes")
     parser.add_argument("--port", type=int, default=8000)
     args = parser.parse_args()
 
@@ -44,7 +55,13 @@ def main() -> None:
     seed()
     engine.dispose()
 
-    uvicorn.run("app.main:app", host="127.0.0.1", port=args.port, reload=True, reload_dirs=["app"])
+    uvicorn.run(
+        "app.main:app",
+        host="127.0.0.1",
+        port=args.port,
+        reload=args.reload,
+        reload_dirs=["app"] if args.reload else None,
+    )
 
 
 if __name__ == "__main__":

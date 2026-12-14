@@ -34,6 +34,8 @@ class Settings(BaseSettings):
     upload_dir: str = "./storage/uploads"
     max_upload_bytes: int = 20 * 1024 * 1024
 
+    demo_password: str = "demo1234"  # for the login created by app/seed.py
+
     # Google Gemini key. Without it, only PDFs with a text layer are read automatically.
     llm_api_key: str = ""
     llm_model: str = "gemini-3.8-flash"
