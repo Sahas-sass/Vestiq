@@ -23,8 +23,9 @@ export function UploadForm() {
     setMessage(null);
   }
 
-  async function handleSubmit(e: React.FormEvent) {
+  async function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
+    const form = e.currentTarget;
     if (!file) return;
     setBusy(true);
     setMessage(null);
@@ -33,10 +34,15 @@ export function UploadForm() {
     body.append("doc_type", docType);
     try {
       const doc = await apiFetch<DocumentOut>("/documents", { method: "POST", body });
+      // This page stays alive in the background, so leave a clean form behind
+      form.reset();
+      setFile(null);
+      setDocType("utility_bill");
       router.push(`/documents/${doc.id}`);
     } catch (err) {
       const text = err instanceof ApiError ? err.message : "Upload failed. Check your connection and try again.";
       setMessage(text);
+    } finally {
       setBusy(false);
     }
   }

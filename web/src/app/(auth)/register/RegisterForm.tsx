@@ -26,6 +26,7 @@ export function RegisterForm() {
       });
     } catch (err) {
       setError((err as Error).message);
+    } finally {
       setBusy(false);
     }
   }
