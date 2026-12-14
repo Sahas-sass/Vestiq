@@ -9,6 +9,7 @@ import { Logo } from "@/components/Logo";
 const LINKS = [
   { href: "/dashboard", label: "Dashboard" },
   { href: "/documents", label: "Documents" },
+  { href: "/passports", label: "Passports" },
 ];
 
 export function NavBar() {

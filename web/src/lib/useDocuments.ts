@@ -1,37 +1,24 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useEffect } from "react";
 
-import { apiFetch, type DocumentOut, type DocumentStatus } from "@/lib/api";
+import type { DocumentOut, DocumentStatus } from "@/lib/api";
+import { useApi } from "@/lib/useApi";
 
 const IN_FLIGHT: DocumentStatus[] = ["uploaded", "processing"];
 
-/** The factory's documents, refreshed every 3s while any of them is still being processed. */
-export function useDocuments() {
-  const [docs, setDocs] = useState<DocumentOut[] | null>(null);
-  const [error, setError] = useState<string | null>(null);
-
-  const refresh = useCallback(async () => {
-    try {
-      setDocs(await apiFetch<DocumentOut[]>("/documents"));
-      setError(null);
-    } catch (err) {
-      setError((err as Error).message);
-    }
-  }, []);
-
-  useEffect(() => {
-    // Initial load; setState happens after the await, not synchronously.
-    // eslint-disable-next-line react-hooks/set-state-in-effect
-    refresh();
-  }, [refresh]);
-
-  const pending = docs?.some((d) => IN_FLIGHT.includes(d.status)) ?? false;
+/** Call `refresh` every 1.5s while a document is still being read. */
+export function usePolling(docs: DocumentOut[], refresh: () => void) {
+  const pending = docs.some((d) => IN_FLIGHT.includes(d.status));
   useEffect(() => {
     if (!pending) return;
-    const id = setInterval(refresh, 3000);
+    const id = setInterval(refresh, 1500);
     return () => clearInterval(id);
   }, [pending, refresh]);
+}
 
+export function useDocuments() {
+  const { data: docs, error, refresh } = useApi<DocumentOut[]>("/documents");
+  usePolling(docs ?? [], refresh);
   return { docs, error, refresh };
 }
