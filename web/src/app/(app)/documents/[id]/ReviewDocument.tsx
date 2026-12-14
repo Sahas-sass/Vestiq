@@ -62,7 +62,7 @@ export function ReviewDocument() {
             {!reading && editable && (
               <ReviewForm key={`${doc.doc_type}-${doc.status}`} doc={doc} onVerified={setDoc} />
             )}
-            {!reading && !editable && <ReadOnly doc={doc} />}
+            {!reading && !editable && <ReadOnly doc={doc} showReadiness={isStaff} />}
           </Card>
           {editable && (
             <Card>
@@ -155,9 +155,9 @@ function FieldInput({ field }: { field: FieldOut }) {
   );
 }
 
-function ReadOnly({ doc }: { doc: DocumentDetail }) {
+function ReadOnly({ doc, showReadiness }: { doc: DocumentDetail; showReadiness: boolean }) {
   const verified = doc.status === "verified";
-  const { data: readiness } = useApi<ReadinessOut>(verified ? "/readiness" : null);
+  const { data: readiness } = useApi<ReadinessOut>(verified && showReadiness ? "/readiness" : null);
   return (
     <>
       <h2 className="text-lg font-semibold">{verified ? "Verified and locked" : "Values"}</h2>
@@ -167,6 +167,7 @@ function ReadOnly({ doc }: { doc: DocumentDetail }) {
           {new Date(doc.verified_at).toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" })}
         </p>
       )}
+      {!verified && <p className="mt-1 text-sm text-muted">The factory will check and confirm these values.</p>}
       <dl className="mt-4 divide-y divide-line text-sm">
         {doc.fields.map((f) => (
           <div key={f.name} className="flex justify-between gap-6 py-3">

@@ -14,13 +14,12 @@ import { Readiness } from "./Readiness";
 
 export function Dashboard() {
   const { user } = useAuth();
-  const canUpload = user?.role !== "buyer_viewer";
-  // Suppliers only see their own uploads, not the factory's figures
-  const seesFactory = user?.role !== "supplier";
-  const { docs, error: docsError } = useDocuments();
-  const emissions = useApi<EmissionsOut>(seesFactory ? "/emissions" : null);
-  const readiness = useApi<ReadinessOut>(seesFactory ? "/readiness" : null);
-  const ledger = useApi<LedgerCheck>(seesFactory ? "/ledger/verify" : null);
+  // Buyers see the results, not the factory's own paperwork
+  const isStaff = user?.role === "owner" || user?.role === "manager";
+  const { docs, error: docsError } = useDocuments(isStaff);
+  const emissions = useApi<EmissionsOut>("/emissions");
+  const readiness = useApi<ReadinessOut>("/readiness");
+  const ledger = useApi<LedgerCheck>("/ledger/verify");
 
   const error = docsError ?? emissions.error ?? readiness.error ?? ledger.error;
   const review = docs?.filter((d) => d.status === "needs_review" || d.status === "failed") ?? [];
@@ -33,7 +32,7 @@ export function Dashboard() {
           <h1 className="text-3xl font-semibold tracking-tight">Dashboard</h1>
           <p className="mt-1 text-muted">{user?.tenant.name}</p>
         </div>
-        {canUpload && (
+        {isStaff && (
           <Link
             href="/documents"
             className="inline-flex h-11 items-center gap-2 rounded-full bg-forest px-5 text-sm font-medium text-volt hover:bg-ink"
@@ -50,53 +49,49 @@ export function Dashboard() {
         </p>
       )}
 
-      <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
-        {seesFactory && <Kpi label="Buyer readiness" value={readiness.data?.score} unit="%" highlight />}
-        {seesFactory && (
-          <Kpi
-            label={latest ? `Emissions in ${monthName(latest.month)}` : "Emissions"}
-            value={emissions.data ? (latest ? (latest.scope2 + latest.scope3).toFixed(1) : "0") : undefined}
-            unit="t CO₂e"
-          />
-        )}
-        <Kpi label="Needs review" value={docs && review.length} />
-        <Kpi label="Documents" value={docs?.length} />
+      <div className={`grid grid-cols-2 gap-4 ${isStaff ? "lg:grid-cols-4" : ""}`}>
+        <Kpi label="Buyer readiness" value={readiness.data?.score} unit="%" highlight />
+        <Kpi
+          label={latest ? `Emissions in ${monthName(latest.month)}` : "Emissions"}
+          value={emissions.data ? (latest ? (latest.scope2 + latest.scope3).toFixed(1) : "0") : undefined}
+          unit="t CO₂e"
+        />
+        {isStaff && <Kpi label="Needs review" value={docs && review.length} />}
+        {isStaff && <Kpi label="Documents" value={docs?.length} />}
       </div>
 
-      {seesFactory && (
-        <div className="grid gap-4 lg:grid-cols-5">
-          <Card className="lg:col-span-3">
-            {emissions.data ? <EmissionsChart {...emissions.data} /> : <p className="text-muted">Loading…</p>}
-          </Card>
-          <Card className="lg:col-span-2">
-            {readiness.data ? <Readiness {...readiness.data} /> : <p className="text-muted">Loading…</p>}
-          </Card>
-        </div>
-      )}
+      <div className="grid gap-4 lg:grid-cols-5">
+        <Card className="lg:col-span-3">
+          {emissions.data ? <EmissionsChart {...emissions.data} /> : <p className="text-muted">Loading…</p>}
+        </Card>
+        <Card className="lg:col-span-2">
+          {readiness.data ? <Readiness {...readiness.data} showFixes={isStaff} /> : <p className="text-muted">Loading…</p>}
+        </Card>
+      </div>
 
       <div className="grid items-start gap-4 lg:grid-cols-5">
-        <Card className={seesFactory ? "lg:col-span-3" : "lg:col-span-5"}>
-          <ReviewQueue docs={docs && review} />
-        </Card>
-        {seesFactory && (
-          <Card className="lg:col-span-2">
-            <h2 className="text-lg font-semibold">Audit trail</h2>
-            {ledger.data && (
-              <div className="mt-4 flex gap-3 text-sm">
-                <CheckIcon passed={ledger.data.valid} />
-                <div>
-                  <p className="font-medium">
-                    {ledger.data.valid ? "Every record checks out" : "A record was changed"}
-                  </p>
-                  <p className="text-muted">
-                    {ledger.data.problem ??
-                      `${ledger.data.entries} linked ${ledger.data.entries === 1 ? "entry" : "entries"}, rechecked just now.`}
-                  </p>
-                </div>
-              </div>
-            )}
+        {isStaff && (
+          <Card className="lg:col-span-3">
+            <ReviewQueue docs={docs && review} />
           </Card>
         )}
+        <Card className={isStaff ? "lg:col-span-2" : "lg:col-span-5"}>
+          <h2 className="text-lg font-semibold">Audit trail</h2>
+          {ledger.data && (
+            <div className="mt-4 flex gap-3 text-sm">
+              <CheckIcon passed={ledger.data.valid} />
+              <div>
+                <p className="font-medium">
+                  {ledger.data.valid ? "Every record checks out" : "A record was changed"}
+                </p>
+                <p className="text-muted">
+                  {ledger.data.problem ??
+                    `${ledger.data.entries} linked ${ledger.data.entries === 1 ? "entry" : "entries"}, rechecked just now.`}
+                </p>
+              </div>
+            </div>
+          )}
+        </Card>
       </div>
     </div>
   );

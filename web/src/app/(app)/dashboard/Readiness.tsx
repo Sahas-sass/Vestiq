@@ -1,7 +1,7 @@
 import { CheckIcon } from "@/components/icons";
 import type { ReadinessOut } from "@/lib/api";
 
-export function Readiness({ score, checks }: ReadinessOut) {
+export function Readiness({ score, checks, showFixes }: ReadinessOut & { showFixes: boolean }) {
   const gaps = checks.filter((c) => !c.passed);
   const passed = checks.filter((c) => c.passed);
   return (
@@ -36,7 +36,7 @@ export function Readiness({ score, checks }: ReadinessOut) {
               <div>
                 <p className="font-medium">{check.title}</p>
                 <p className="text-muted">{check.detail}</p>
-                <p className="mt-1">{check.fix}</p>
+                {showFixes && <p className="mt-1">{check.fix}</p>}
               </div>
             </li>
           ))}

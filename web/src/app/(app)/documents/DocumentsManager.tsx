@@ -3,7 +3,6 @@
 import Link from "next/link";
 import { useState } from "react";
 
-import { useAuth } from "@/components/AuthProvider";
 import { Card, STATUS, StatusLabel } from "@/components/ui";
 import { type DocumentOut, type DocumentStatus, TYPE_LABEL } from "@/lib/api";
 import { useDocuments } from "@/lib/useDocuments";
@@ -14,8 +13,6 @@ type Filter = "all" | DocumentStatus;
 const FILTERS: Filter[] = ["all", "needs_review", "verified", "failed"];
 
 export function DocumentsManager() {
-  const { user } = useAuth();
-  const canUpload = user !== null && user.role !== "buyer_viewer";
   const { docs, error } = useDocuments();
   const [filter, setFilter] = useState<Filter>("all");
   const [query, setQuery] = useState("");
@@ -28,11 +25,7 @@ export function DocumentsManager() {
 
   return (
     <>
-      {canUpload ? (
-        <UploadForm />
-      ) : (
-        <Card>You can view documents for this factory, but not upload them.</Card>
-      )}
+      <UploadForm />
 
       <Card>
         <div className="flex flex-wrap items-center justify-between gap-4">
@@ -72,9 +65,7 @@ export function DocumentsManager() {
           )}
           {!error && !docs && <p className="text-muted">Loading…</p>}
           {docs?.length === 0 && (
-            <p className="py-8 text-center text-muted">
-              {canUpload ? "No documents yet. Upload your first bill above." : "No documents yet."}
-            </p>
+            <p className="py-8 text-center text-muted">No documents yet. Upload your first one above.</p>
           )}
           {docs && docs.length > 0 && visible?.length === 0 && (
             <p className="py-8 text-center text-muted">No documents match.</p>
