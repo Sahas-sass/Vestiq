@@ -29,6 +29,8 @@ class Settings(BaseSettings):
     jwt_algorithm: str = "HS256"
     access_token_expire_minutes: int = 60 * 12  # one working shift
     cors_origins: str = "http://localhost:3000"
+    # Address printed into passport QR codes. Empty = the address the page was opened on.
+    public_web_url: str = ""
     upload_dir: str = "./storage/uploads"
     max_upload_bytes: int = 20 * 1024 * 1024
 
