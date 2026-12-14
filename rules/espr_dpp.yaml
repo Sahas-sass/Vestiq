@@ -1,0 +1,83 @@
+# Readiness checks behind the buyer score. Weights add up to 100.
+# `check` names a function in api/app/services/compliance/checks.py.
+# A failed rule marked `blocks_passport` stops a Digital Product Passport from being issued.
+#
+# The EU has not published its final textile rules yet, so these checks prepare a factory
+# for the ESPR and for what buyers ask today. They are not a legal compliance statement.
+version: "2026.1"
+rules:
+  - id: electricity_verified
+    check: recent_electricity_bill
+    params: { max_age_days: 35 }
+    title: Recent electricity bill
+    reference: GHG Protocol, Scope 2
+    severity: high
+    weight: 20
+    blocks_passport: true
+    fix: Upload and verify your latest monthly electricity bill.
+
+  - id: fabric_verified
+    check: recent_fabric_invoice
+    params: { max_age_days: 92 }
+    title: Recent fabric invoice
+    reference: GHG Protocol, Scope 3 purchased goods
+    severity: high
+    weight: 10
+    blocks_passport: true
+    fix: Upload and verify a fabric invoice from your mill.
+
+  - id: recycled_claim_certified
+    check: recycled_claims_certified
+    params: { standards: [GRS, Global Recycled Standard, RCS, Recycled Claim Standard] }
+    title: Recycled fabric is certified
+    reference: Global Recycled Standard (GRS)
+    severity: critical
+    weight: 25
+    blocks_passport: true
+    fix: Upload the mill's valid GRS certificate.
+
+  - id: fibre_composition
+    check: fibre_composition_complete
+    title: Fibre composition adds up to 100%
+    reference: Regulation (EU) No 1007/2011
+    severity: high
+    weight: 10
+    blocks_passport: true
+    fix: Ask the mill for a full fibre breakdown on the invoice.
+
+  - id: country_of_origin
+    check: country_of_origin_stated
+    title: Country of origin stated
+    reference: ESPR, Regulation (EU) 2024/1781
+    severity: medium
+    weight: 10
+    blocks_passport: false
+    fix: Add the country of origin when you verify the invoice.
+
+  - id: audit_trail
+    check: audit_trail_intact
+    title: Audit trail intact
+    reference: Vestiq audit ledger
+    severity: critical
+    weight: 15
+    blocks_passport: true
+    fix: A verified record was changed. Contact support before sharing data.
+
+  - id: energy_tracking
+    check: months_of_electricity
+    params: { months: 3 }
+    title: Three months of energy data
+    reference: Supports the Higg FEM energy section
+    severity: low
+    weight: 5
+    blocks_passport: false
+    fix: Verify electricity bills for at least three months.
+
+  - id: wastewater_report
+    check: wastewater_report_on_file
+    title: Wastewater report on file
+    reference: Supports ZDHC wastewater guidelines
+    severity: low
+    weight: 5
+    blocks_passport: false
+    fix: Upload a recent wastewater test report and verify it.
