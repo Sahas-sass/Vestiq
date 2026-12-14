@@ -1,7 +1,7 @@
 import type { DocumentStatus } from "@/lib/api";
 
 export function Card({ children, className = "" }: { children: React.ReactNode; className?: string }) {
-  return <section className={`rounded-2xl border border-line bg-white p-5 sm:p-6 ${className}`}>{children}</section>;
+  return <section className={`min-w-0 rounded-2xl border border-line bg-white p-5 sm:p-6 ${className}`}>{children}</section>;
 }
 
 export const STATUS: Record<DocumentStatus, { label: string; dot: string }> = {

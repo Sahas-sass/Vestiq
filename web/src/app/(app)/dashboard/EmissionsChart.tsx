@@ -33,7 +33,7 @@ export function EmissionsChart({ months, factors }: EmissionsOut) {
         <Key swatch="bg-scope3" label="Scope 3, fabric fibre" />
       </div>
 
-      <div className="relative mt-6 ml-8 h-52 lg:h-64" aria-hidden>
+      <div className="relative mt-6 ml-8 h-52 lg:h-96" aria-hidden>
         {ticks.map((t) => (
           <div key={t} className="absolute inset-x-0 border-t border-line" style={{ bottom: `${(t / max) * 100}%` }}>
             <span className="absolute -top-2.5 -left-8 w-6 text-right text-xs text-muted tabular-nums">{t}</span>

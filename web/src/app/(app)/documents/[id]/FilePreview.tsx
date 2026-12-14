@@ -31,7 +31,7 @@ export function FilePreview({ doc }: { doc: DocumentOut }) {
     <>
       {doc.content_type === "application/pdf" && (
         <iframe
-          src={`${url}#toolbar=0&navpanes=0&view=FitH`}
+          src={`${url}#toolbar=0&navpanes=0&view=Fit`}
           title={doc.original_filename}
           className="h-[70vh] w-full rounded-xl border border-line lg:h-[760px]"
         />
